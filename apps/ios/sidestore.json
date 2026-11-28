@@ -17,21 +17,21 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.5.7",
+          "version": "0.5.8",
           "buildVersion": "1",
-          "date": "2026-11-27",
-          "localizedDescription": "New\n- A cover for an album that has none: on the album's page, press the empty cover and choose a square picture. It goes beside the album's songs as cover.jpg, where Navidrome (and every app) takes it from.\n\nFixed\n- Songs Lidarr took in where Tuna had put them (scanning an artist's folder, Lidarr finds the songs Tuna filed there itself) stayed in Tuna's folders, named and tagged as Tuna had them, without their album's cover. Now Tuna has Lidarr move them into its album's folder and tag them as everything else, so the cover comes too, and Tuna's folder goes. Press Look again once to do it now (else within a day).\n\nTo update: the server (pull the new image). The apps need nothing new.",
-          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.7/Tuna-ios.ipa",
-          "size": 4705839,
-          "sha256": "4b267ab7e0ffcfd41c2ef0aed47726baf07ff016f208e5a3b09592c6bd744d4e",
+          "date": "2026-11-28",
+          "localizedDescription": "New\n- Top songs of each year, with their own picture (the fish, crowned, and the year): Spotify's \"Your Top Songs\" brought over are each year's list (their missing songs still to get), and years with plays enough get Tuna's own, from what you played most. In their own row on Home, apart from the playlists.\n- Pictures: a playlist's (its ⋯ menu, for its owner), an album's (its ⋯ menu, or pressing an empty cover), a song's own (its ⋯ menu; its album keeps its cover). Square pictures only.\n- Wrong song (a song's ⋯ menu): another copy from Soulseek, never the one it came from, takes its file's place, so it stays in playlists and likes. Only a copy of the same kind (FLAC for FLAC).\n\nChanged\n- One click plays a song (no more double click).\n- Liked songs comes first among your playlists on Home.\n- Long lists open at once: only the songs near the screen are drawn (a Liked songs of thousands drew them all, slowly on phones), and its scrollbar drags evenly.\n- The apps keep pages on the device without the size limit that kept a big library from being kept at all, and fetch your playlists ahead in quiet moments (never while a song starts). A browser keeps nothing.\n- Lyrics: LRCLIB's synced lyrics, found for the song's own length, come before the ones in the file (copies from Soulseek often carry another version's, a verse off).\n\nFixed\n- The fish's tail was cut off on the WireGuard screen (iPhone and Mac).\n- Phones: the scroll handle of a long list follows the finger instead of trailing behind.\n\nTo update: the server (pull the new image) and the apps (the WireGuard screen is in them).",
+          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.8/Tuna-ios.ipa",
+          "size": 4705937,
+          "sha256": "f8c4dad610c0698a1d4d6be12480a429859b0738a29491dfae04c6c64a1f5d88",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.5.7",
-      "versionDate": "2026-11-27",
-      "versionDescription": "New\n- A cover for an album that has none: on the album's page, press the empty cover and choose a square picture. It goes beside the album's songs as cover.jpg, where Navidrome (and every app) takes it from.\n\nFixed\n- Songs Lidarr took in where Tuna had put them (scanning an artist's folder, Lidarr finds the songs Tuna filed there itself) stayed in Tuna's folders, named and tagged as Tuna had them, without their album's cover. Now Tuna has Lidarr move them into its album's folder and tag them as everything else, so the cover comes too, and Tuna's folder goes. Press Look again once to do it now (else within a day).\n\nTo update: the server (pull the new image). The apps need nothing new.",
-      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.7/Tuna-ios.ipa",
-      "size": 4705839,
+      "version": "0.5.8",
+      "versionDate": "2026-11-28",
+      "versionDescription": "New\n- Top songs of each year, with their own picture (the fish, crowned, and the year): Spotify's \"Your Top Songs\" brought over are each year's list (their missing songs still to get), and years with plays enough get Tuna's own, from what you played most. In their own row on Home, apart from the playlists.\n- Pictures: a playlist's (its ⋯ menu, for its owner), an album's (its ⋯ menu, or pressing an empty cover), a song's own (its ⋯ menu; its album keeps its cover). Square pictures only.\n- Wrong song (a song's ⋯ menu): another copy from Soulseek, never the one it came from, takes its file's place, so it stays in playlists and likes. Only a copy of the same kind (FLAC for FLAC).\n\nChanged\n- One click plays a song (no more double click).\n- Liked songs comes first among your playlists on Home.\n- Long lists open at once: only the songs near the screen are drawn (a Liked songs of thousands drew them all, slowly on phones), and its scrollbar drags evenly.\n- The apps keep pages on the device without the size limit that kept a big library from being kept at all, and fetch your playlists ahead in quiet moments (never while a song starts). A browser keeps nothing.\n- Lyrics: LRCLIB's synced lyrics, found for the song's own length, come before the ones in the file (copies from Soulseek often carry another version's, a verse off).\n\nFixed\n- The fish's tail was cut off on the WireGuard screen (iPhone and Mac).\n- Phones: the scroll handle of a long list follows the finger instead of trailing behind.\n\nTo update: the server (pull the new image) and the apps (the WireGuard screen is in them).",
+      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.8/Tuna-ios.ipa",
+      "size": 4705937,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
