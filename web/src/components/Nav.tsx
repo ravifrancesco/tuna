@@ -57,7 +57,7 @@ export function Sidebar() {
             <small>{t('Playlist')}</small>
           </div>
         </Link>
-        {(lists.data ?? []).map((p) => (
+        {(lists.data ?? []).filter((p) => !p.top).map((p) => (
           <Link key={p.id} className={`side__item ${loc.pathname === `/playlist/${p.id}` ? 'active' : ''}`} to={`/playlist/${p.id}`}>
             <Cover cover={p.cover} size={100} />
             <div style={{ minWidth: 0 }}>

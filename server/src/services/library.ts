@@ -4,6 +4,7 @@ import { MINUTE, TTLCache } from '../lib/cache';
 import { t } from '../lib/i18n';
 import { log } from '../lib/log';
 import { UpstreamError } from '../lib/upstream';
+import { playlistCover } from './playlistCovers';
 
 /** The library, from Navidrome, in Tuna's shapes. */
 
@@ -49,15 +50,23 @@ export const toArtist = (a: ArtistID3): Artist => ({
   mbid: a.musicBrainzId || undefined,
 });
 
+/** Spotify's "Your Top Songs 2021" (as it's named in Italian too): that year. */
+const TOP = /^(?:your top songs|i tuoi brani (?:top|preferiti)(?: del)?)\s+(\d{4})$/i;
+const topYear = (name: string) => {
+  const m = TOP.exec(name.trim());
+  return m ? Number(m[1]) : undefined;
+};
+
 export const toPlaylist = (p: PlaylistInfo, username: string): Playlist => ({
   id: p.id,
   name: p.name,
   songCount: p.songCount ?? 0,
   duration: p.duration ?? 0,
-  cover: p.coverArt,
+  cover: playlistCover(p.id) ?? p.coverArt,
   owner: p.owner,
   mine: p.owner === username,
   created: p.created,
+  top: p.owner === username ? topYear(p.name) : undefined,
 });
 
 export type AlbumSort = 'newest' | 'recent' | 'frequent' | 'random' | 'starred' | 'alphabeticalByName' | 'alphabeticalByArtist';

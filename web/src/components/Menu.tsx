@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CircleArrowDown, Disc3, Heart, ListEnd, ListPlus, ListStart, Mic2, Plus, Radio, Trash2, X } from 'lucide-react';
+import { CircleArrowDown, Disc3, Flag, Heart, ImageUp, ListEnd, ListPlus, ListStart, Mic2, Plus, Radio, Trash2, X } from 'lucide-react';
 import type { Track } from '@tuna/shared';
-import { api } from '../api';
+import { api, ApiError } from '../api';
+import { chooseSquarePicture } from '../lib/pictures';
 import { t } from '../i18n';
 import { useLiked } from '../lib/actions';
 import { canDownload, download, removeDownload, useDownload, useOnDevice } from '../lib/downloads';
@@ -150,8 +151,22 @@ function PlaylistPicker({ tracks, onClose }: { tracks: Track[]; onClose: () => v
 
 // ---- A song's menu --------------------------------------------------------------------------------------
 
+/** A picture for one song (its album keeps its own); the pages show it once Navidrome has looked again. */
+async function giveSongCover(track: Track, refresh: () => void) {
+  const file = await chooseSquarePicture();
+  if (!file) return;
+  try {
+    await api.songCover(track.id, file);
+    toast(t('Cover changed'));
+    for (const ms of [5000, 20000]) window.setTimeout(refresh, ms);
+  } catch (err) {
+    toast(err instanceof ApiError ? err.message : String(err));
+  }
+}
+
 export function TrackMenu({ track, onRemove, queueIndex }: { track: Track; onRemove?: () => void; queueIndex?: number }) {
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const [liked, toggleLike] = useLiked('track', track.id, track.liked);
   return (
     <>
@@ -178,6 +193,24 @@ export function TrackMenu({ track, onRemove, queueIndex }: { track: Track; onRem
       {canDownload && <DownloadSong track={track} />}
       <Item icon={<Heart size={18} fill={liked ? 'currentColor' : 'none'} />} onClick={toggleLike}>
         {liked ? t('Remove from liked songs') : t('Add to liked songs')}
+      </Item>
+      <Item icon={<ImageUp size={18} />} onClick={() => void giveSongCover(track, () => void qc.invalidateQueries())}>
+        {t('Change cover')}
+      </Item>
+      <Item
+        icon={<Flag size={18} />}
+        onClick={async () => {
+          if (!confirm(t('Get another copy of "{title}"?', { title: track.title }))) return;
+          try {
+            await api.wrongSong(track.id);
+            toast(t('Getting another copy'));
+            void qc.invalidateQueries({ queryKey: ['moving'] });
+          } catch (err) {
+            toast(err instanceof ApiError ? err.message : String(err));
+          }
+        }}
+      >
+        {t('Wrong song')}
       </Item>
       <hr />
       {track.albumId && (

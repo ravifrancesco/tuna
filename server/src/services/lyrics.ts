@@ -34,19 +34,29 @@ interface StructuredLyrics {
   line?: Array<{ start?: number; value: string }>;
 }
 
+/**
+ * Synced lyrics: LRCLIB's first, found for the song's own length; the file's own after (a copy from
+ * Soulseek often carries lyrics timed for another version of the song, a verse off). Then words
+ * without times: the file's, else LRCLIB's.
+ */
 export async function lyrics(auth: SubsonicAuth, songId: string): Promise<Lyrics | null> {
   const fromLibrary = await subsonic<{ lyricsList?: { structuredLyrics?: StructuredLyrics[] } }>(auth, 'getLyricsBySongId', { id: songId }).catch(() => undefined);
-  const list = fromLibrary?.lyricsList?.structuredLyrics ?? [];
-  const best = list.find((l) => l.synced) ?? list[0];
-  if (best?.line?.length) {
-    return {
-      synced: best.synced,
-      lines: best.line.map((l) => ({ time: best.synced && l.start !== undefined ? l.start / 1000 : undefined, text: l.value })),
-      source: 'library',
-    };
-  }
-  if (!config.lyricsOnline) return null;
+  const list = (fromLibrary?.lyricsList?.structuredLyrics ?? []).filter((l) => l.line?.length);
+  const own = (l: StructuredLyrics): Lyrics => ({
+    synced: l.synced,
+    lines: l.line!.map((x) => ({ time: l.synced && x.start !== undefined ? x.start / 1000 : undefined, text: x.value })),
+    source: 'library',
+  });
+  const ownSynced = list.find((l) => l.synced);
+  const online = config.lyricsOnline ? await lrclibLyrics(auth, songId) : null;
+  if (online?.synced) return online;
+  if (ownSynced) return own(ownSynced);
+  if (list[0]) return own(list[0]);
+  return online;
+}
 
+/** LRCLIB's lyrics for a song, kept on disk (an empty answer for a week), so each is looked up once. */
+async function lrclibLyrics(auth: SubsonicAuth, songId: string): Promise<Lyrics | null> {
   const file = path.join(DIR(), `${songId.replace(/[^\w-]/g, '_')}.json`);
   try {
     const kept = JSON.parse(fs.readFileSync(file, 'utf8')) as { at: number; lyrics: Lyrics | null };

@@ -50,6 +50,9 @@ function set(patch: Partial<PlayerState>) {
   remember();
 }
 
+/** The player as it is now (outside the pages). */
+export const playerState = () => state;
+
 export const usePlayer = <T>(select: (s: PlayerState) => T): T =>
   useSyncExternalStore(
     (fn) => {

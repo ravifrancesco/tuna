@@ -63,6 +63,11 @@ interface Song {
   lookedAt?: number;
   /** The cover its Soulseek copy came with was checked (and taken off: another album's, a compilation's). */
   coverChecked?: boolean;
+  /**
+   * The file it's to take the place of (someone said it was the wrong song): a copy of the same kind
+   * goes there, so it keeps its place in playlists, likes and plays.
+   */
+  replacing?: string;
   /** When it wasn't found (ms). */
   settled?: number;
   /** A file someone has for it, waiting to go into the library (in the music folder's .tuna), and its cover; who sent it. */
@@ -429,6 +434,7 @@ function best(s: Song, responses: slskd.SResponse[], anyone = false, passed?: Pa
     if (!anyone && (refused.get(r.username) ?? 0) > Date.now()) continue;
     for (const f of r.files) {
       if (f.isLocked || !AUDIO.test(f.filename) || s.tried?.includes(`${r.username}|${f.filename}`)) continue;
+      if (s.replacing && path.extname(f.filename).toLowerCase() !== path.extname(s.replacing).toLowerCase()) continue;
       // What's in brackets counts ("Song (Live at Abbey Road)", "Song (X Remix)").
       const file = norm(bracketed(f.filename.split(/[\\/]/).pop() ?? ''));
       const full = norm(bracketed(f.filename));
@@ -461,7 +467,7 @@ async function start(s: Song) {
   s.state = 'looking';
   save();
   try {
-    const why = s.trackId ? undefined : await place(s);
+    const why = s.trackId || s.replacing ? undefined : await place(s);
     // Not on an album Lidarr has: from Soulseek all the same, straight into the music folder (where Tuna has it).
     if (why && !(await musicFolder())) return notFound(s, why);
     if (why) log.info('get', `"${s.title}" by ${s.artist} is ${why}: from Soulseek straight into the music folder`);
@@ -560,6 +566,7 @@ async function inLidarr(remote: string): Promise<string> {
  */
 async function file(s: Song): Promise<boolean> {
   const where = await inLidarr(s.from!.filename);
+  if (s.replacing) return replaceWith(s, where);
   if (s.loose) return shelveDownload(s, where);
   const candidates = await lidarr.importable(path.posix.dirname(where)).catch(() => []);
   const item = candidates.find((c) => c.path === where) ?? candidates.find((c) => path.posix.basename(c.path) === path.posix.basename(where));
@@ -618,6 +625,66 @@ function coverFits(s: Song, albumTag?: string): boolean {
   if (!from || !want.length) return false;
   const have = new Set(words(from));
   return want.every((w) => have.has(w));
+}
+
+/**
+ * Another copy in the wrong one's place: the same file, named and tagged as it was (its picture only
+ * if it comes from the album asked for), so the song stays where it was in playlists and likes.
+ */
+async function replaceWith(s: Song, where: string): Promise<boolean> {
+  const root = await musicFolder();
+  const to = s.replacing!;
+  if (!root || !fs.existsSync(where)) {
+    s.from!.done ??= Date.now();
+    save();
+    if (Date.now() - s.from!.done < LANDING) return false;
+    notFound(s, "Tuna can't see slskd's downloads");
+    return true;
+  }
+  const staged = path.join(root, STAGING, 'replace', crypto.randomUUID(), `song${path.extname(to)}`);
+  try {
+    const was = (await probe(to))?.tags ?? {};
+    await fs.promises.mkdir(path.dirname(staged), { recursive: true });
+    await fs.promises.copyFile(where, staged);
+    await fs.promises.rm(where, { force: true }).catch(() => undefined);
+    const fits = coverFits(s, (await probe(staged))?.tags.album);
+    await tag(staged, { title: was.title, artist: was.artist, album: was.album, album_artist: was.album_artist, track: was.track, disc: was.disc, date: was.date }, undefined, !fits);
+    await fs.promises.rename(staged, to);
+    s.replacing = undefined;
+    arrived(s);
+    log.info('get', `"${s.title}" by ${s.artist} is another copy now, in the wrong one's place`);
+    void scanNavidrome();
+  } catch (err) {
+    log.warn('get', `Couldn't put another copy of "${s.title}" by ${s.artist} in the wrong one's place`, err);
+    notFound(s, "it couldn't take the wrong one's place");
+  } finally {
+    await drop(staged);
+  }
+  return true;
+}
+
+/**
+ * Someone heard the wrong song (another song, another version of it): another copy is fetched from
+ * Soulseek, of the same kind and never the one it came from, and takes its file's place.
+ */
+export async function wrongSong(auth: SubsonicAuth, by: string, id: string) {
+  if (!has.slskd()) throw new HttpError(409, t("Tuna isn't connected to Soulseek"));
+  const root = await musicFolder();
+  if (!root) throw new HttpError(409, t("Tuna can't reach the music folder"));
+  const song = (await subsonic<{ song?: NdSong }>(auth, 'getSong', { id })).song;
+  if (!song) throw new HttpError(404, t("Couldn't find this song"));
+  const file = await songFile(root, song);
+  if (!file) throw new HttpError(404, t("Couldn't find this song's file"));
+  const title = norm(cleanTitle(song.title));
+  const artists = artistsOf(song.artist ?? '');
+  let s = songs.find((x) => norm(cleanTitle(x.title)) === title && artistsOf(x.artist).some((n) => artists.includes(n)));
+  if (s && ['waiting', 'looking', 'downloading'].includes(s.state)) throw new HttpError(409, t('Another copy is on its way already'));
+  if (!s) songs.push((s = { id: crypto.randomUUID(), artist: song.artist ?? '', title: song.title, album: song.album, by, at: new Date().toISOString(), state: 'waiting' }));
+  const bad = s.from ? [`${s.from.username}|${s.from.filename}`] : [];
+  Object.assign(s, { state: 'waiting', replacing: file, tried: [...(s.tried ?? []), ...bad], refused: undefined, failures: undefined, after: undefined, from: undefined, progress: undefined, settled: undefined });
+  save();
+  log.info('get', `${by} said "${song.title}" by ${song.artist ?? '?'} was the wrong song: getting another copy`);
+  void tick();
 }
 
 /** Lidarr files a copy into the song's track (renamed and tagged as everything it gets): true once it's there. */
@@ -899,25 +966,79 @@ export async function coverAlbum(auth: SubsonicAuth, by: string, id: string, bod
   if (!album) throw new HttpError(404, t("Couldn't find this album"));
   const folders = await albumFolders(root, album);
   if (!folders.length) throw new HttpError(404, t("Couldn't find this album's folder"));
-  const raw = path.join(coversIn(), `album-${crypto.randomUUID()}.in`);
-  const jpg = `${raw}.jpg`;
+  const picture = await squarePicture(body);
+  try {
+    for (const dir of folders) {
+      for (const f of await fs.promises.readdir(dir)) if (/^cover\.(jpe?g|png|webp)$/i.test(f)) await fs.promises.rm(path.join(dir, f), { force: true });
+      await fs.promises.copyFile(picture.file, path.join(dir, `cover${picture.ext}`));
+    }
+  } finally {
+    await picture.done();
+  }
+  log.info('covers', `${by} gave "${album.name}" by ${album.artist ?? '?'} a cover`);
+  void scanNavidrome();
+}
+
+/** A square picture someone sent: a JPEG of at most 1400 px across where ffmpeg can make one; `done` removes it. */
+export async function squarePicture(body: Readable): Promise<{ file: string; ext: string; done: () => Promise<void> }> {
+  const raw = path.join(coversIn(), `picture-${crypto.randomUUID()}`);
+  const done = async () => {
+    for (const f of [raw, `${raw}.jpg`, `${raw}.png`, `${raw}.webp`]) await fs.promises.rm(f, { force: true });
+  };
   try {
     await keep(body, raw, COVER_LIMIT);
     const kind = await pictureKind(raw);
     if (!kind) throw new HttpError(400, t("That isn't a picture"));
     const size = await pictureSize(raw);
     if (size && Math.abs(size.width - size.height) > Math.max(size.width, size.height) * 0.01) throw new HttpError(400, t('The picture has to be square'));
-    const made = await ffmpeg(['-i', raw, '-vf', "scale='min(1400,iw)':-2", '-frames:v', '1', '-q:v', '3', '-y', jpg]);
-    for (const dir of folders) {
-      for (const f of await fs.promises.readdir(dir)) if (/^cover\.(jpe?g|png|webp)$/i.test(f)) await fs.promises.rm(path.join(dir, f), { force: true });
-      await fs.promises.copyFile(made ? jpg : raw, path.join(dir, `cover${made ? '.jpg' : kind}`));
-    }
-    log.info('covers', `${by} gave "${album.name}" by ${album.artist ?? '?'} a cover`);
-    void scanNavidrome();
-  } finally {
-    await fs.promises.rm(raw, { force: true });
-    await fs.promises.rm(jpg, { force: true });
+    if (await ffmpeg(['-i', raw, '-vf', "scale='min(1400,iw)':-2", '-frames:v', '1', '-q:v', '3', '-y', `${raw}.jpg`])) return { file: `${raw}.jpg`, ext: '.jpg', done };
+    await fs.promises.rename(raw, raw + kind);
+    return { file: raw + kind, ext: kind, done };
+  } catch (err) {
+    await done();
+    throw err;
   }
+}
+
+type NdSong = { title: string; artist?: string; album?: string; path?: string };
+
+/** A picture for one song: put in its own file (its album keeps its cover). */
+export async function coverSong(auth: SubsonicAuth, by: string, id: string, body: Readable) {
+  const root = await musicFolder();
+  if (!root) throw new HttpError(409, t("Tuna can't reach the music folder"));
+  const song = (await subsonic<{ song?: NdSong }>(auth, 'getSong', { id })).song;
+  if (!song) throw new HttpError(404, t("Couldn't find this song"));
+  const file = await songFile(root, song);
+  if (!file) throw new HttpError(404, t("Couldn't find this song's file"));
+  const picture = await squarePicture(body);
+  try {
+    await tag(file, {}, picture.file);
+  } finally {
+    await picture.done();
+  }
+  if ((await pictureSize(file)) === undefined) throw new HttpError(422, t("This song's file can't hold a picture"));
+  log.info('covers', `${by} gave "${song.title}" by ${song.artist ?? '?'} its own cover`);
+  void scanNavidrome();
+}
+
+/** A song's file: as Tuna put it, as Lidarr has it, or where Navidrome says. */
+async function songFile(root: string, song: NdSong): Promise<string | undefined> {
+  const title = norm(cleanTitle(song.title));
+  const artists = artistsOf(song.artist ?? '');
+  const inside = (f: string | undefined) => (f && f.startsWith(root + path.sep) && fs.existsSync(f) ? f : undefined);
+  const ours = songs.find((s) => s.path && norm(cleanTitle(s.title)) === title && artistsOf(s.artist).some((n) => artists.includes(n)) && fs.existsSync(s.path));
+  if (inside(ours?.path)) return ours!.path;
+  if (has.lidarr() && song.album) {
+    const name = cleanAlbum(song.album);
+    for (const a of await lidarrArtistsNamed(song.artist ?? '').catch(() => [])) {
+      for (const al of (await lidarr.albums(a.id).catch(() => [])).filter((x) => norm(cleanAlbum(x.title)) === norm(name) || alike(cleanAlbum(x.title), name))) {
+        const track = (await lidarr.tracks(al.id).catch(() => [])).find((x) => x.trackFileId && norm(cleanTitle(x.title)) === title);
+        const f = track && (await lidarr.trackFiles({ albumId: al.id }).catch(() => [])).find((x) => x.id === track.trackFileId);
+        if (inside(f?.path)) return f!.path;
+      }
+    }
+  }
+  return inside(song.path && path.join(root, song.path));
 }
 
 /** The folders an album's songs are in: as Lidarr has them, as Tuna put them, or as Navidrome says. */

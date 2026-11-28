@@ -198,6 +198,25 @@ export function yearInReview(username: string, year: number): YearInReview {
   };
 }
 
+/** A year's most played songs, most played first. */
+export function topSongs(username: string, year: number, limit = 100): Track[] {
+  const lines = linesOf(username).filter((l) => new Date(l.at).getFullYear() === year);
+  return mostPlayed(counts(lines, (l) => l.id))
+    .slice(0, limit)
+    .map(({ last }) => trackOf(last));
+}
+
+/** The years with plays enough for their own top songs, the latest first. */
+export function topYears(username: string): number[] {
+  const songs = new Map<number, Set<string>>();
+  for (const l of linesOf(username)) {
+    const year = new Date(l.at).getFullYear();
+    if (!songs.has(year)) songs.set(year, new Set());
+    songs.get(year)!.add(l.id);
+  }
+  return [...songs].filter(([, s]) => s.size >= 20).map(([year]) => year).sort((a, b) => b - a);
+}
+
 /** Everyone with plays Tuna counted. */
 export function listeners(): string[] {
   try {

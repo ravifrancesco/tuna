@@ -8,6 +8,7 @@ export default {
   'Songs played': 'Brani ascoltati',
   'Top artists': 'Artisti più ascoltati',
   'Top songs': 'Brani più ascoltati',
+  'Top songs {year}': 'Brani più ascoltati del {year}',
   'Top albums': 'Album più ascoltati',
   '{n} play': '{n} ascolto',
   '{n} plays': '{n} ascolti',

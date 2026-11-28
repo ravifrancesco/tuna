@@ -107,6 +107,8 @@ export function DateScroller() {
     drag.current = {
       hold: (on) => {
         dragging = on;
+        // Where it's dragged at once (the list scrolls smoothly otherwise, lagging behind the finger).
+        main.style.scrollBehavior = on ? 'auto' : '';
         if (!on) {
           setBubble(undefined);
           setHandle((h) => h && { ...h, dragging: false });

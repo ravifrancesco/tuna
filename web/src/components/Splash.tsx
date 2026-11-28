@@ -88,7 +88,11 @@ export function HookFish({ size = 96, state }: { size?: number; state?: 'biting'
               />
             </g>
             <g className="tailpos">
-              <path className="tail" d="M10.8 44 L2.3 36.5 L2.3 51.5 Z" fill={G} stroke={G} strokeWidth="3" strokeLinejoin="round" />
+              {/* An unseen margin round the tail: WebKit sizes a moving part by its shape alone, and cut the tail's rounded edge and swing off. */}
+              <g className="tail">
+                <rect x="-2.5" y="30.5" width="17" height="27" fill="#000" fillOpacity="0" />
+                <path d="M10.8 44 L2.3 36.5 L2.3 51.5 Z" fill={G} stroke={G} strokeWidth="3" strokeLinejoin="round" />
+              </g>
             </g>
             <g className="fish">
               <ellipse cx="28" cy="44" rx="13.5" ry="9.8" fill={G} />

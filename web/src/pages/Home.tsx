@@ -33,7 +33,7 @@ export function Home() {
       <TogetherRow />
       <HomeHero home={home.data} />
       {rows.map((row) => (
-        <HomeRow key={row.id} row={row} />
+        <HomeRow key={row.id} row={row} liked={home.data.liked} />
       ))}
       {!rows.length && <Empty>{t('Your library is empty')}</Empty>}
     </div>

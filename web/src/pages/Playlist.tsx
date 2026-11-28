@@ -1,15 +1,17 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, MoreHorizontal, Pencil, Shuffle, Trash2, X } from 'lucide-react';
+import { Download, ImageUp, MoreHorizontal, Pencil, Shuffle, Trash2, X } from 'lucide-react';
 import { DownloadButton } from '../components/DownloadButton';
 import type { download } from '../lib/downloads';
 import type { GetState, Track, WaitingSong } from '@tuna/shared';
-import { api } from '../api';
+import { api, ApiError } from '../api';
+import { chooseSquarePicture } from '../lib/pictures';
 import { Item, showMenu } from '../components/Menu';
 import { PlayButton } from '../components/PlayButton';
 import { DateScroller } from '../components/DateScroller';
 import { FreshCatchArt } from '../components/FreshCatchArt';
+import { TopSongsArt } from '../components/TopSongsArt';
 import { TrackList } from '../components/TrackList';
 import { Cover, Empty, LikedCover, Sheet, Spinner, toast } from '../components/ui';
 import { t, tn } from '../i18n';
@@ -120,7 +122,7 @@ export function Playlist() {
         kind={t('Playlist')}
         title={p.name}
         meta={`${p.owner ?? ''} · ${songs(p.songCount)}, ${length(p.duration)}${p.waiting?.length ? ` · ${tn(p.waiting.length, '{n} not here yet', '{n} not here yet')}` : ''}`}
-        cover={<Cover cover={p.cover} size={600} />}
+        cover={p.top ? <TopSongsArt year={p.top} /> : <Cover cover={p.cover} size={600} />}
         tint={tint}
       />
       <PlayActions
@@ -138,6 +140,22 @@ export function Playlist() {
                   <>
                     <Item icon={<Pencil size={18} />} onClick={() => (setName(p.name), setRenaming(true))}>
                       {t('Rename')}
+                    </Item>
+                    <Item
+                      icon={<ImageUp size={18} />}
+                      onClick={async () => {
+                        const file = await chooseSquarePicture();
+                        if (!file) return;
+                        try {
+                          await api.playlistCover(p.id, file);
+                          refresh();
+                          toast(t('Picture changed'));
+                        } catch (err) {
+                          toast(err instanceof ApiError ? err.message : String(err));
+                        }
+                      }}
+                    >
+                      {t('Change picture')}
                     </Item>
                     <Item
                       icon={<Trash2 size={18} />}
@@ -253,11 +271,12 @@ export function Mix() {
   const tracks = mix.data ?? [];
   const info = mixes.data?.find((m) => m.id === id);
   const named: Record<string, () => string> = { liked: () => t('Liked songs mix'), discover: () => t('Discover'), fresh: () => t('Fresh catch'), unplayed: () => t('Not played yet') };
-  const title = info?.title ?? named[id]?.() ?? t('Mix');
+  const top = Number(/^top-(\d{4})$/.exec(id)?.[1]) || undefined;
+  const title = info?.title ?? (top ? t('Top songs {year}', { year: String(top) }) : undefined) ?? named[id]?.() ?? t('Mix');
   const source = { kind: 'mix' as const, id, title };
   return (
     <div className="page--flush">
-      <Header kind={t('Mix')} title={title} meta={info?.subtitle ?? songs(tracks.length)} cover={id === 'fresh' ? <FreshCatchArt /> : <Cover cover={tracks[0]?.cover} size={600} />} />
+      <Header kind={top ? t('Playlist') : t('Mix')} title={title} meta={info?.subtitle ?? songs(tracks.length)} cover={top ? <TopSongsArt year={top} /> : id === 'fresh' ? <FreshCatchArt /> : <Cover cover={tracks[0]?.cover} size={600} />} />
       <PlayActions tracks={tracks} source={source} />
       <div className="section">{tracks.length ? <TrackList tracks={tracks} source={source} /> : <Empty>{t('Nothing here yet')}</Empty>}</div>
     </div>

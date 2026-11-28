@@ -971,6 +971,12 @@ html.tv .mobile-only {
   text-decoration: underline;
 }
 /* An album without a cover: pressing it gives it one. */
+/* A year's top songs: its own picture, drawn to the cover's size. */
+.cover--top svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 .hero__give {
   position: relative;
   flex: none;
@@ -1085,6 +1091,9 @@ html.tv .mobile-only {
   border-radius: 6px;
   color: var(--muted);
   font-size: 14px;
+  cursor: pointer;
+}
+.track--waiting {
   cursor: default;
 }
 .track:hover,
@@ -1393,14 +1402,6 @@ html.tv .mobile-only {
     user-select: none;
     -webkit-touch-callout: none;
   }
-}
-/*
- * A long list (Liked songs can be thousands): rows off screen aren't laid out or drawn until they
- * come near (each keeps its height meanwhile).
- */
-.tracks > [role='listitem'] {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 56px;
 }
 /* Imported from Spotify, not in the library yet: dimmed by colour (see-through rows are slow to draw). */
 .track--waiting,

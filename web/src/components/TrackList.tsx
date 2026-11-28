@@ -1,4 +1,4 @@
-import { memo, useCallback, useRef } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { CircleArrowDown, Heart, ListEnd, MoreHorizontal, Pause, Play } from 'lucide-react';
 import type { Track, WaitingSong } from '@tuna/shared';
@@ -52,11 +52,59 @@ export function TrackList({
     rows.push(<TrackRow key={`${tr.id}-${i}`} track={tr} added={added?.[i]} n={numbers ? (tr.track ?? i + 1) : n} showCover={!numbers} showAlbum={!compact} index={i} play={play} remove={onRemove ? remove : undefined} />);
     later(i);
   });
+  const box = useRef<HTMLDivElement>(null);
+  const [from, to, rowHeight] = useNearby(box, rows.length);
   return (
-    <div className={`tracks ${compact ? 'tracks--compact' : ''}`} role="list">
-      {rows}
+    <div ref={box} className={`tracks ${compact ? 'tracks--compact' : ''}`} role="list">
+      {from > 0 && <div style={{ height: from * rowHeight }} aria-hidden />}
+      {rows.slice(from, to)}
+      {to < rows.length && <div style={{ height: (rows.length - to) * rowHeight }} aria-hidden />}
     </div>
   );
+}
+
+/** Lists longer than this draw only the rows on screen and a few screens' worth round them. */
+const LONG = 150;
+const AROUND = 40;
+
+/**
+ * A long list's rows near the screen (from, to) and their height: the rest are room kept for them,
+ * so a Liked songs of thousands opens at once and scrolls (and its scrollbar drags) evenly.
+ */
+function useNearby(box: React.RefObject<HTMLDivElement | null>, count: number): [number, number, number] {
+  const long = count > LONG;
+  const [range, setRange] = useState<[number, number]>([0, AROUND * 2]);
+  const [rowHeight, setRowHeight] = useState(56);
+  useEffect(() => {
+    const list = box.current;
+    if (!long || !list) return;
+    let scroller: HTMLElement | null = list.parentElement;
+    while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const drawn = list.querySelectorAll<HTMLElement>(':scope > [role="listitem"]');
+      let h = rowHeight;
+      if (drawn.length > 4) {
+        const measured = (drawn[drawn.length - 1].getBoundingClientRect().bottom - drawn[0].getBoundingClientRect().top) / drawn.length;
+        if (measured > 20 && measured < 200 && Math.abs(measured - h) > 0.5) setRowHeight((h = measured));
+      }
+      const top = list.getBoundingClientRect().top - (scroller ? scroller.getBoundingClientRect().top : 0);
+      const first = Math.max(0, Math.floor(-top / h));
+      const last = Math.min(count, Math.ceil(((scroller?.clientHeight ?? window.innerHeight) - top) / h));
+      setRange((r) => (r[0] <= Math.max(0, first - AROUND / 2) && r[1] >= Math.min(count, last + AROUND / 2) ? r : [Math.max(0, first - AROUND), Math.min(count, last + AROUND)]));
+    };
+    const soon = () => void (frame ||= requestAnimationFrame(update));
+    update();
+    (scroller ?? window).addEventListener('scroll', soon, { passive: true });
+    window.addEventListener('resize', soon);
+    return () => {
+      cancelAnimationFrame(frame);
+      (scroller ?? window).removeEventListener('scroll', soon);
+      window.removeEventListener('resize', soon);
+    };
+  }, [box, long, count, rowHeight]);
+  return long ? [Math.min(range[0], count), Math.min(range[1], count), rowHeight] : [0, count, rowHeight];
 }
 
 /** A song that isn't in the library yet: where it belongs, not playable, with Get for just it. */
@@ -126,7 +174,7 @@ const TrackRow = memo(function TrackRow({
         className={`track ${isCurrent ? 'playing' : ''} ${swipe.dx ? 'moving' : ''}`}
         style={swipe.dx ? { transform: `translateX(${swipe.dx}px)` } : undefined}
         {...swipe.handlers}
-        onDoubleClick={onPlay}
+        onClick={(e) => (e.target as HTMLElement).closest('button, a, input') || onPlay()}
         onContextMenu={(e) => swipe.fromTouch(e) || menu(e)}
       >
         <div className="track__n">

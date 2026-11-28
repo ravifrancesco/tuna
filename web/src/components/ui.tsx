@@ -4,6 +4,7 @@ import { t } from '../i18n';
 import { coverUrl } from '../lib/session';
 import { Mark } from './Logo';
 import { FreshCatchArt } from './FreshCatchArt';
+import { TopSongsArt } from './TopSongsArt';
 import { HookFish } from './Splash';
 
 /**
@@ -58,7 +59,8 @@ export function Cover({ cover, src, size = 300, round, className = '', alt = '',
 
 /** Up to four covers in one square (mixes). */
 /** A mix's cover: Fresh catch's own, the others from their songs' covers. */
-export function MixArt({ mix, size = 300 }: { mix: { id: string; covers: string[] }; size?: number }) {
+export function MixArt({ mix, size = 300 }: { mix: { id: string; covers: string[]; top?: number }; size?: number }) {
+  if (mix.top) return <TopSongsArt year={mix.top} />;
   return mix.id === 'fresh' ? <FreshCatchArt /> : <Covers covers={mix.covers} size={size} />;
 }
 

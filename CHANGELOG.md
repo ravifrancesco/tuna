@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.5.8 (2026-11-28)
+
+**New**
+- **Top songs of each year**, with their own picture (the fish, crowned, and the year): Spotify's
+  "Your Top Songs" brought over are each year's list (their missing songs still to get), and years
+  with plays enough get Tuna's own, from what you played most. In their own row on Home, apart from
+  the playlists.
+- **Pictures:** a playlist's (its ⋯ menu, for its owner), an album's (its ⋯ menu, or pressing an
+  empty cover), a song's own (its ⋯ menu; its album keeps its cover). Square pictures only.
+- **Wrong song** (a song's ⋯ menu): another copy from Soulseek, never the one it came from, takes
+  its file's place, so it stays in playlists and likes. Only a copy of the same kind (FLAC for FLAC).
+
+**Changed**
+- **One click plays a song** (no more double click).
+- **Liked songs comes first among your playlists on Home.**
+- **Long lists open at once:** only the songs near the screen are drawn (a Liked songs of
+  thousands drew them all, slowly on phones), and its scrollbar drags evenly.
+- **The apps keep pages on the device** without the size limit that kept a big library from being
+  kept at all, and fetch your playlists ahead in quiet moments (never while a song starts). A
+  browser keeps nothing.
+- **Lyrics:** LRCLIB's synced lyrics, found for the song's own length, come before the ones in the
+  file (copies from Soulseek often carry another version's, a verse off).
+
+**Fixed**
+- The fish's tail was cut off on the WireGuard screen (iPhone and Mac).
+- Phones: the scroll handle of a long list follows the finger instead of trailing behind.
+
+To update: the server (pull the new image) and the apps (the WireGuard screen is in them).
+
 ## 0.5.7 (2026-11-27)
 
 **New**

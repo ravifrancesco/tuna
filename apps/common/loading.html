@@ -125,7 +125,11 @@
           <path d="M37.36 12.6 L41.36 12.6 C42.71 17.55 50.81 20.25 50.81 28.35 C50.81 31.5 49.91 33.75 48.56 36 C49.1 29.7 45.86 25.65 41.36 23.85 L37.36 23.85 Z" fill="url(#g)" stroke="url(#g)" stroke-width="1.2" stroke-linejoin="round" />
         </g>
         <g class="tailpos">
-          <path class="tail" d="M10.8 44 L2.3 36.5 L2.3 51.5 Z" fill="url(#g)" stroke="url(#g)" stroke-width="3" stroke-linejoin="round" />
+          <!-- An unseen margin round the tail: WebKit sizes a moving part by its shape alone, and cut the tail's rounded edge and swing off. -->
+          <g class="tail">
+            <rect x="-2.5" y="30.5" width="17" height="27" fill="#000" fill-opacity="0" />
+            <path d="M10.8 44 L2.3 36.5 L2.3 51.5 Z" fill="url(#g)" stroke="url(#g)" stroke-width="3" stroke-linejoin="round" />
+          </g>
         </g>
         <g class="fish">
           <ellipse cx="28" cy="44" rx="13.5" ry="9.8" fill="url(#g)" />

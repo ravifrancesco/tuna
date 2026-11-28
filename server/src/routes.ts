@@ -13,10 +13,12 @@ import { addedDates, forgetAdded, noteAdded } from './services/added';
 import { importedSongs, LIKED, orderLiked, waitingIn } from './services/imported';
 import { addPerson, changePerson, people, removePerson } from './services/household';
 import * as library from './services/library';
+import { setPlaylistCover } from './services/playlistCovers';
+import { log } from './lib/log';
 import { listeningHistory, listeningStats, yearInReview } from './services/listens';
 import { importSpotify } from './services/spotify';
 import { getMany, missedAlbums, saveStocking, stillToAsk, stocking, stopAsking } from './services/stocking';
-import { checkStaged, coverAlbum, discard, importStaged, lookAgain, lookingAgainLeft, musicFolder, stopLookingAgain, stopThese, songItems, songsMoving, songStates, songsNotFound, songsWaiting, stage, stopSongs, takeCover, wantSongs, withTracks, type ImportRequest } from './services/songs';
+import { checkStaged, coverAlbum, coverSong, discard, importStaged, squarePicture, wrongSong, lookAgain, lookingAgainLeft, musicFolder, stopLookingAgain, stopThese, songItems, songsMoving, songStates, songsNotFound, songsWaiting, stage, stopSongs, takeCover, wantSongs, withTracks, type ImportRequest } from './services/songs';
 import { arrived, discoverySettings, saveDiscovery, topUpRadio } from './services/discovery';
 import * as together from './services/together';
 import * as devices from './services/devices';
@@ -267,6 +269,33 @@ export async function apiRoutes(app: FastifyInstance) {
     const s = requireUser(req);
     if (!req.body) throw new HttpError(400, 'the picture');
     await coverAlbum(authOf(s), s.name, req.params.id, sent(req.body));
+    return { ok: true };
+  });
+  // The wrong song: another copy, in its place.
+  app.post<{ Params: { id: string } }>('/song/:id/wrong', async (req) => {
+    const s = requireUser(req);
+    await wrongSong(authOf(s), s.name, req.params.id);
+    return { ok: true };
+  });
+  // A song's own picture; a playlist's (its owner's).
+  app.post<{ Params: { id: string } }>('/song/:id/cover', async (req) => {
+    const s = requireUser(req);
+    if (!req.body) throw new HttpError(400, 'the picture');
+    await coverSong(authOf(s), s.name, req.params.id, sent(req.body));
+    return { ok: true };
+  });
+  app.post<{ Params: { id: string } }>('/playlist/:id/cover', async (req) => {
+    const s = requireUser(req);
+    if (!req.body) throw new HttpError(400, 'the picture');
+    const p = await library.playlist(authOf(s), req.params.id);
+    if (!p.mine) throw new HttpError(403, t('Only its owner can change it'));
+    const picture = await squarePicture(sent(req.body));
+    try {
+      await setPlaylistCover(p.id, picture.file);
+    } finally {
+      await picture.done();
+    }
+    log.info('covers', `${s.name} gave the playlist "${p.name}" a picture`);
     return { ok: true };
   });
   app.post<{ Querystring: { batch?: string } }>('/get/files/cover', async (req) => {

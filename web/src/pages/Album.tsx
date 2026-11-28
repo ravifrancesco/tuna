@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Heart, ImagePlus, ListEnd, ListPlus, ListStart, MoreHorizontal, Radio, Shuffle } from 'lucide-react';
+import { Heart, ImagePlus, ImageUp, ListEnd, ListPlus, ListStart, MoreHorizontal, Radio, Shuffle } from 'lucide-react';
 import { api, ApiError } from '../api';
 import { AlbumCard, Row } from '../components/Cards';
 import { Item, pickPlaylist, showMenu } from '../components/Menu';
@@ -14,17 +14,8 @@ import { DownloadButton } from '../components/DownloadButton';
 import { length, songs } from '../lib/format';
 import { addToQueue, playNext, playTracks } from '../lib/player';
 import { useTint } from '../lib/tint';
+import { chooseSquarePicture } from '../lib/pictures';
 import { GetMissing } from './Playlist';
-
-/** A picture's width and height, as the browser reads it (undefined: not a picture). */
-const pictureSize = (file: Blob) =>
-  new Promise<{ width: number; height: number } | undefined>((done) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => (done({ width: img.naturalWidth, height: img.naturalHeight }), URL.revokeObjectURL(url));
-    img.onerror = () => (done(undefined), URL.revokeObjectURL(url));
-    img.src = url;
-  });
 
 export function Album() {
   const { id = '' } = useParams();
@@ -38,17 +29,14 @@ export function Album() {
     return () => window.clearTimeout(timer);
   }, [id]);
   const complete = whole.isFetched || waited === id;
-  // An album without a cover: one can be given (a square picture).
+  // A cover given (a square picture): pressing an album's empty one, or from its menu.
   const qc = useQueryClient();
-  const picker = useRef<HTMLInputElement>(null);
   const [bare, setBare] = useState<string>();
   const [given, setGiven] = useState<{ id: string; url: string }>();
   const [sending, setSending] = useState(false);
-  const giveCover = async (file: File | undefined) => {
+  const giveCover = async () => {
+    const file = await chooseSquarePicture();
     if (!file) return;
-    const size = await pictureSize(file);
-    if (!size) return toast(t("That isn't a picture"));
-    if (Math.abs(size.width - size.height) > Math.max(size.width, size.height) * 0.01) return toast(t('The picture has to be square'));
     setSending(true);
     try {
       await api.albumCover(id, file);
@@ -75,23 +63,13 @@ export function Album() {
         {given?.id === a.id ? (
           <Cover src={given.url} size={600} />
         ) : !a.cover || bare === a.cover ? (
-          <button className="hero__give" aria-label={t('Add a cover')} title={t('Add a cover')} disabled={sending} onClick={() => picker.current?.click()}>
+          <button className="hero__give" aria-label={t('Add a cover')} title={t('Add a cover')} disabled={sending} onClick={() => void giveCover()}>
             <Cover size={600} />
             <span className="hero__give-mark">{sending ? <span className="btn__spin" /> : <ImagePlus size={30} />}</span>
           </button>
         ) : (
           <Cover cover={a.cover} size={600} onMissing={() => setBare(a.cover)} />
         )}
-        <input
-          ref={picker}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          hidden
-          onChange={(e) => {
-            void giveCover(e.target.files?.[0]);
-            e.target.value = '';
-          }}
-        />
         <div>
           <div className="hero__kind">{kind}</div>
           <h1>{a.name}</h1>
@@ -129,6 +107,9 @@ export function Album() {
                 </Item>
                 <Item icon={<ListPlus size={18} />} onClick={() => pickPlaylist(a.tracks)}>
                   {t('Add to playlist')}
+                </Item>
+                <Item icon={<ImageUp size={18} />} onClick={() => void giveCover()}>
+                  {t('Change cover')}
                 </Item>
               </>,
             )

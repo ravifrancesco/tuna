@@ -8,7 +8,7 @@ import { HttpError } from '../lib/upstream';
 import { liked, libraryIndex, norm, toTrack } from './library';
 import { nameOf } from '../sessions';
 import { arrived, discoverLike, newSongsOn, startRadio } from './discovery';
-import { blendable, blendCovers, blendTracks, listeners, playedIds } from './listens';
+import { blendable, blendCovers, blendTracks, listeners, playedIds, topSongs } from './listens';
 
 /**
  * Mixes, made from the library when they're played: radio from a song, an album or an artist,
@@ -114,6 +114,9 @@ export async function autoplay(auth: SubsonicAuth, seeds: string[], have: Set<st
 }
 
 export async function mixTracks(auth: SubsonicAuth, id: string, listenbrainzUser?: string): Promise<Track[]> {
+  // A year's top songs: the person's most played that year.
+  const top = /^top-(\d{4})$/.exec(id);
+  if (top) return topSongs(auth.username, Number(top[1]));
   const [kind, seed] = [id.split(':')[0], id.slice(id.indexOf(':') + 1)];
   switch (kind) {
     case 'song': {

@@ -13,6 +13,7 @@ import { HttpError } from '../lib/upstream';
 import { authOf, mediaSessionOf, type Session } from '../sessions';
 import { song } from './library';
 import { keepListen } from './listens';
+import { playlistCoverFile } from './playlistCovers';
 import { listenbrainzOf } from './prefs';
 import { waveOf } from './waveform';
 
@@ -147,6 +148,9 @@ export async function cover(req: FastifyRequest<{ Params: { id: string }; Querys
   if (!session) throw new HttpError(401, t('Please sign in'));
   const size = [64, 150, 300, 600, 1200].find((s) => s >= (Number(req.query.s) || 300)) ?? 600;
   const id = req.params.id;
+  // A picture someone gave their playlist (Tuna keeps it).
+  const own = playlistCoverFile(id);
+  if (own) return reply.header('content-type', own.type).header('cache-control', 'private, max-age=31536000, immutable').send(fs.createReadStream(own.file));
   const image = await cachedImage(`nd:${id}:${size}`, subsonicUrl(authOf(session), 'getCoverArt', { id, size }));
   if (!image) return reply.code(404).send();
   // Kept by the browser and the apps for good: a cover's id changes when its picture does.

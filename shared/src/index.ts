@@ -75,6 +75,8 @@ export interface Playlist {
   mine: boolean;
   /** ISO. */
   created?: string;
+  /** Spotify's "Your Top Songs" of this year: shown with the years' top songs, with their own picture. */
+  top?: number;
 }
 
 export interface PlaylistDetail extends Playlist {
@@ -113,6 +115,9 @@ export interface Mix {
   title: string;
   subtitle?: string;
   covers: string[];
+  /** A year's top songs ("top-2026"): its year; `playlistId` when Spotify's list is it. */
+  top?: number;
+  playlistId?: string;
 }
 
 export type GetState =
@@ -258,6 +263,8 @@ export interface Listen {
 export interface Home {
   greeting: string;
   rows: Row[];
+  /** How many songs are in Liked songs (shown first among the playlists). */
+  liked: number;
 }
 
 export interface SearchResult {

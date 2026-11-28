@@ -9,6 +9,7 @@ import { stateOf } from './getting';
 import { albums, artists as allArtists, findAlbum, libraryIndex, liked, playlists } from './library';
 import { newSongsOn } from './discovery';
 import { blends, dailyMixes, freshCatch, notPlayedYet } from './mixes';
+import { topYears } from './listens';
 
 /** Home: where you left off, your mixes, what's new, and what to discover (the web shows the first mix big). */
 
@@ -36,6 +37,8 @@ export async function home(auth: SubsonicAuth, name: string, listenbrainzUser?: 
 
   const rows: Row[] = [];
   if (recent.length) rows.push({ id: 'recent', title: t('Recently played'), kind: 'albums', items: recent });
+  // Liked songs leads it (the page adds it), so it's there even without playlists.
+  rows.push({ id: 'playlists', title: t('Your playlists'), kind: 'playlists', items: mine.filter((p) => !p.top) });
   const madeForYou = [...mixes];
   const coversOf = (tracks: { cover?: string }[]) => [...new Set(tracks.map((x) => x.cover).filter((c): c is string => Boolean(c)))].slice(0, 4);
   const fresh = await settle(freshCatch(auth, listenbrainzUser), [], quiet('fresh catch'));
@@ -47,6 +50,19 @@ export async function home(auth: SubsonicAuth, name: string, listenbrainzUser?: 
   } else if (fresh.length >= 8) madeForYou.splice(1, 0, { id: 'fresh', title: t('Fresh catch'), subtitle: t('New to you, every Monday'), covers: coversOf(fresh) });
   if (likes.tracks.length >= 10) madeForYou.push({ id: 'liked', title: t('Liked songs mix'), subtitle: t('The songs you love, shuffled'), covers: likes.tracks.slice(0, 4).map((x) => x.cover).filter((c): c is string => Boolean(c)) });
   if (madeForYou.length) rows.push({ id: 'mixes', title: t('Made for you'), kind: 'mixes', items: madeForYou });
+  // Each year's top songs: Spotify's own list where it made one (brought over), else Tuna's from the plays.
+  const spotifyTop = new Map(mine.filter((p) => p.top).map((p) => [p.top!, p]));
+  const years = [...new Set([...spotifyTop.keys(), ...topYears(auth.username)])].sort((a, b) => b - a);
+  if (years.length)
+    rows.push({
+      id: 'top',
+      title: t('Your top songs'),
+      kind: 'mixes',
+      items: years.map((year) => {
+        const p = spotifyTop.get(year);
+        return { id: `top-${year}`, title: t('Top songs {year}', { year: String(year) }), subtitle: p ? t('From Spotify') : t('Your most played'), covers: [], top: year, playlistId: p?.id };
+      }),
+    });
   const together = blends(auth.username, name);
   if (together.length) rows.push({ id: 'blends', title: t('Blends'), kind: 'mixes', items: together });
   if (newest.length) rows.push({ id: 'newest', title: t('New in the library'), kind: 'albums', items: newest });
@@ -56,7 +72,6 @@ export async function home(auth: SubsonicAuth, name: string, listenbrainzUser?: 
     if (discover.length) rows.push({ id: 'discover', title: t('Discover'), kind: 'world', items: discover });
   }
   if (frequent.length) rows.push({ id: 'frequent', title: t('On repeat'), kind: 'albums', items: frequent });
-  if (mine.length) rows.push({ id: 'playlists', title: t('Your playlists'), kind: 'playlists', items: mine });
 
   const top = new Map<string, { id: string; name: string; cover?: string }>();
   for (const a of frequent) if (a.artistId && !top.has(a.artistId)) top.set(a.artistId, { id: a.artistId, name: a.artist, cover: `ar-${a.artistId}` });
@@ -67,7 +82,7 @@ export async function home(auth: SubsonicAuth, name: string, listenbrainzUser?: 
   if (top.size) rows.push({ id: 'artists', title: t('Your artists'), kind: 'artists', items: [...top.values()].slice(0, 16) });
   if (random.length) rows.push({ id: 'random', title: t('Something different'), kind: 'albums', items: random });
 
-  return { greeting: greeting(name), rows };
+  return { greeting: greeting(name), rows, liked: likes.tracks.length };
 }
 
 /** Albums ListenBrainz suggests that aren't here yet, with Get. */

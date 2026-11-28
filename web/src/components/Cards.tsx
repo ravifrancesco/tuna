@@ -8,7 +8,8 @@ import { t, tn } from '../i18n';
 import { playTracks, type Source } from '../lib/player';
 import { artUrl } from '../lib/session';
 import { GetButton } from './GetButton';
-import { Cover, MixArt } from './ui';
+import { TopSongsArt } from './TopSongsArt';
+import { Cover, LikedCover, MixArt } from './ui';
 
 /** Plays something that has to be fetched first (an album, a playlist, a mix). */
 export async function playThing(load: () => Promise<Track[]>, source: Source, opts: { shuffle?: boolean } = {}) {
@@ -72,16 +73,29 @@ export const ArtistCard = ({ artist, sub }: { artist: Artist; sub?: string }) =>
 export const PlaylistCard = ({ playlist }: { playlist: Playlist }) => (
   <Card
     to={`/playlist/${playlist.id}`}
-    art={<Cover cover={playlist.cover} />}
+    art={playlist.top ? <TopSongsArt year={playlist.top} /> : <Cover cover={playlist.cover} />}
     title={playlist.name}
     sub={playlist.mine ? tn(playlist.songCount, '{n} song', '{n} songs') : t('By {name}', { name: playlist.owner ?? '' })}
     onPlay={() => void playPlaylist(playlist)}
   />
 );
 
-export const MixCard = ({ mix }: { mix: Mix }) => (
-  <Card to={`/mix/${encodeURIComponent(mix.id)}`} art={<MixArt mix={mix} />} title={mix.title} sub={mix.subtitle} onPlay={() => void playMix(mix)} />
+export const LikedCard = ({ count }: { count?: number }) => (
+  <Card
+    to="/liked"
+    art={<LikedCover />}
+    title={t('Liked songs')}
+    sub={count === undefined ? t('Playlist') : tn(count, '{n} song', '{n} songs')}
+    onPlay={() => void playThing(() => api.liked().then((x) => x.tracks), { kind: 'liked', title: t('Liked songs') }, { shuffle: false })}
+  />
 );
+
+export const MixCard = ({ mix }: { mix: Mix }) =>
+  mix.playlistId ? (
+    <Card to={`/playlist/${mix.playlistId}`} art={<MixArt mix={mix} />} title={mix.title} sub={mix.subtitle} onPlay={() => void playPlaylist({ id: mix.playlistId!, name: mix.title })} />
+  ) : (
+    <Card to={`/mix/${encodeURIComponent(mix.id)}`} art={<MixArt mix={mix} />} title={mix.title} sub={mix.subtitle} onPlay={() => void playMix(mix)} />
+  );
 
 export function WorldAlbumCard({ album }: { album: WorldAlbum }) {
   const to = album.albumId ? `/album/${album.albumId}` : `/world/album/${album.mbid}`;
@@ -109,7 +123,7 @@ export function Row({ title, to, children }: { title: string; to?: string; child
   );
 }
 
-export function HomeRow({ row }: { row: RowData }) {
+export function HomeRow({ row, liked }: { row: RowData; liked?: number }) {
   switch (row.kind) {
     case 'albums':
       return <Row title={row.title}>{row.items.map((a) => <AlbumCard key={a.id} album={a} />)}</Row>;
@@ -118,6 +132,7 @@ export function HomeRow({ row }: { row: RowData }) {
     case 'playlists':
       return (
         <Row title={row.title} to="/library?show=playlists">
+          <LikedCard count={liked} />
           {row.items.map((p) => <PlaylistCard key={p.id} playlist={p} />)}
         </Row>
       );
