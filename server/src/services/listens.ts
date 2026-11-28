@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { Listen, ListeningStats, StatsPeriod, Track, YearInReview } from '@tuna/shared';
 import { config } from '../config';
 import { log } from '../lib/log';
+import { norm } from './library';
 
 /** Each person's plays as Tuna counted them, one line each, for their listening stats and history. */
 
@@ -216,6 +217,9 @@ export function topYears(username: string): number[] {
   }
   return [...songs].filter(([, s]) => s.size >= 20).map(([year]) => year).sort((a, b) => b - a);
 }
+
+/** The albums someone has played ("artist|album", as names compare). */
+export const playedAlbums = (username: string) => [...new Set(linesOf(username).map((l) => `${norm(l.artist)}|${norm(l.album)}`))];
 
 /** Everyone with plays Tuna counted. */
 export function listeners(): string[] {

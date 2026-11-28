@@ -513,6 +513,13 @@ public class MainActivity extends Activity {
         }
         for (JSONObject liked : likedAway) toPage(event("liked", liked));
         likedAway.clear();
+        // The tunnel may have been ended while Tuna was in the background (Android ends apps' helper
+        // programs then): started again where it was, so the page carries on without reconnecting.
+        if (tunnel != null && tunnel.active() && !tunnel.running()) {
+            new Thread(() -> {
+                if (tunnel.revive()) runOnUiThread(() -> tunnel.applyToPage(() -> toPage(event("tunnel", tunnelStatus()))));
+            }, "tuna-tunnel-revive").start();
+        }
         if (downloads != null) toPage(event("downloads", downloads.list(offlinePage())));
     }
 

@@ -70,5 +70,18 @@ func NetfishTunnelStop() {
 	}
 }
 
+// NetfishTunnelWake: back from sleep, the tunnel's connections made again where iOS closed them (the
+// proxy keeps its port, so nothing reloads): 1 if it's up again, 0 if it should be started afresh.
+//
+//export NetfishTunnelWake
+func NetfishTunnelWake() C.int {
+	mu.Lock()
+	defer mu.Unlock()
+	if wake == nil || wake() != nil {
+		return 0
+	}
+	return 1
+}
+
 //export NetfishTunnelFree
 func NetfishTunnelFree(s *C.char) { C.free(unsafe.Pointer(s)) }

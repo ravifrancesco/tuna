@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ExternalLink, X } from 'lucide-react';
-import type { Me, Person, Prefs, SoulseekFiles, SpotifyImport, Stocking, StockingWhy } from '@tuna/shared';
+import { ExternalLink, Trash2, X } from 'lucide-react';
+import type { Me, Person, Prefs, SoulseekFiles, SpotifyImport, Stocking, StockingWhy, StorageAlbum } from '@tuna/shared';
 import { api, ApiError } from '../api';
 import { AwayFromHome } from '../components/AwayFromHome';
 import { Mark } from '../components/Logo';
@@ -35,6 +35,7 @@ export function Settings() {
       {app.tunnel && <AwayFromHome />}
       {hello && <AppSection />}
       {me.admin && <WeeklyPicks />}
+      {me.admin && <StorageSection />}
       {me.admin && <LookAgain />}
       {me.admin && <ConnectionsSection />}
       {me.admin && <Waveforms />}
@@ -396,12 +397,34 @@ function AppSection() {
       <h2>{t('This app')}</h2>
       {update && (
         <div className="account">
-          <span className="account__who">{update.available ? t('Tuna {v} is out', { v: update.latest ?? '' }) : t('Tuna {v} is up to date', { v: update.current })}</span>
+          <span className="account__who">
+            {update.available && update.ready === update.latest
+              ? t('Tuna {v} is ready and goes in when you quit Tuna', { v: update.latest ?? '' })
+              : update.available
+                ? t('Tuna {v} is out', { v: update.latest ?? '' })
+                : t('Tuna {v} is up to date', { v: update.current })}
+          </span>
           {update.available && update.canInstall && (
             <button className="btn btn--primary btn--small" disabled={installing !== undefined} onClick={() => app.update?.install()}>
-              {installing !== undefined ? `${installing}%` : t('Update')}
+              {installing !== undefined ? `${installing}%` : update.ready === update.latest ? t('Restart now') : t('Update')}
             </button>
           )}
+        </div>
+      )}
+      {update && app.update?.setAuto && (
+        <div className="field">
+          <div className="eq__head">
+            <span>{t('Update Tuna by itself')}</span>
+            <Switch
+              on={Boolean(update.auto)}
+              label={t('Update Tuna by itself')}
+              onChange={(on) => {
+                setUpdate({ ...update, auto: on, ready: on ? update.ready : null, autoProblem: null });
+                app.update?.setAuto?.(on);
+              }}
+            />
+          </div>
+          <small className="muted">{update.autoProblem ?? t('New versions download in the background and go in when you quit Tuna, so nothing stops. On this device.')}</small>
         </div>
       )}
       {canDownload && (
@@ -508,9 +531,9 @@ function WeeklyPicks() {
         </select>
         <small className="muted">{s.needsLidarr ? t('Needs Lidarr, in Connections below.') : s.perWeek ? tn(s.thisWeek, '{n} so far this week', '{n} so far this week') : t('From ListenBrainz, Last.fm and what’s played here.')}</small>
       </label>
-      <NewSongsField />
       {s.picks.length > 0 && (
         <div className="picks">
+          <span className="picks__head">{t('Albums picked lately')}</span>
           {s.picks.map((p) => (
             <div className="pick" key={`${p.title}|${p.at}`}>
               <Cover src={artUrl(p.cover)} size={100} />
@@ -524,7 +547,64 @@ function WeeklyPicks() {
           ))}
         </div>
       )}
+      <NewSongsField />
       {error && <p className="error small">{error}</p>}
+    </section>
+  );
+}
+
+/** Storage, for admins: the music's disk, its biggest albums, and those nobody plays (their files can go). */
+function StorageSection() {
+  const qc = useQueryClient();
+  const s = useQuery({ queryKey: ['storage'], queryFn: api.storage, staleTime: 60_000 });
+  if (!s.data) return null;
+  const { disk, music, biggest, unplayed } = s.data;
+  const remove = async (a: StorageAlbum) => {
+    if (!confirm(t('Delete "{title}" from disk? It can be downloaded again anytime.', { title: a.title }))) return;
+    try {
+      const { freed } = await api.deleteAlbumFiles(a.id);
+      toast(t('{size} freed', { size: size(freed || a.size) }));
+      void qc.invalidateQueries({ queryKey: ['storage'] });
+    } catch (err) {
+      toast(failed(err));
+    }
+  };
+  const list = (title: string, albums: StorageAlbum[]) =>
+    albums.length > 0 && (
+      <div className="picks">
+        <span className="picks__head">{title}</span>
+        {albums.map((a) => (
+          <div className="pick" key={a.id}>
+            <Cover src={artUrl(a.cover)} size={100} />
+            <span className="account__who">
+              <strong>{a.title}</strong>
+              <span className="muted small">
+                {a.artist} · {size(a.size)}
+              </span>
+            </span>
+            <button className="icon-btn" aria-label={t('Delete from disk')} title={t('Delete from disk')} onClick={() => void remove(a)}>
+              <Trash2 size={17} />
+            </button>
+          </div>
+        ))}
+      </div>
+    );
+  return (
+    <section className="panel">
+      <h2>{t('Storage')}</h2>
+      {disk && (
+        <div className="storage">
+          <div className="storage__bar">
+            <span style={{ width: `${Math.min(100, Math.round(((disk.total - disk.free) / disk.total) * 100))}%` }} />
+          </div>
+          <span className="muted small">
+            {t('{used} of {total} used · {free} free', { used: size(disk.total - disk.free), total: size(disk.total), free: size(disk.free) })}
+          </span>
+        </div>
+      )}
+      <p className="muted small">{t('Music: {size}', { size: size(music) })}</p>
+      {list(t('Biggest albums'), biggest)}
+      {list(t('Here a month or more, never played'), unplayed)}
     </section>
   );
 }

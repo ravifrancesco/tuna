@@ -22,7 +22,14 @@ function preload(url: string | undefined) {
  */
 export function useNextReady() {
   const next = useShown((s) => s.queue[s.index + 1]);
+  const now = useShown((s) => s.queue[s.index]);
   const qc = useQueryClient();
+  // The song playing too (it may have started some other way than from the one before): Now Playing opens whole.
+  useEffect(() => {
+    if (!now) return;
+    preload(coverUrl(now.cover, 1200));
+    void qc.prefetchQuery({ queryKey: ['wave', now.id], queryFn: () => api.wave(now.id), staleTime: Infinity, retry: false });
+  }, [now?.id, now?.cover, qc]);
   useEffect(() => {
     if (!next) return;
     for (const size of SIZES) preload(coverUrl(next.cover, size));

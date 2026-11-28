@@ -14,6 +14,7 @@ import { importedSongs, LIKED, orderLiked, waitingIn } from './services/imported
 import { addPerson, changePerson, people, removePerson } from './services/household';
 import * as library from './services/library';
 import { setPlaylistCover } from './services/playlistCovers';
+import { deleteAlbumFiles, storage } from './services/storage';
 import { log } from './lib/log';
 import { listeningHistory, listeningStats, yearInReview } from './services/listens';
 import { importSpotify } from './services/spotify';
@@ -271,6 +272,9 @@ export async function apiRoutes(app: FastifyInstance) {
     await coverAlbum(authOf(s), s.name, req.params.id, sent(req.body));
     return { ok: true };
   });
+  // Storage, for admins: the disk, the biggest albums, the ones nobody plays; an album's files can go.
+  app.get('/admin/storage', async (req) => (requireAdmin(req), storage()));
+  app.delete<{ Params: { id: string } }>('/admin/storage/album/:id', async (req) => deleteAlbumFiles(requireAdmin(req).name, Number(req.params.id)));
   // The wrong song: another copy, in its place.
   app.post<{ Params: { id: string } }>('/song/:id/wrong', async (req) => {
     const s = requireUser(req);

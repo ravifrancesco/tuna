@@ -38,7 +38,7 @@ sealed class Bridge(MainWindow window)
             ["features"] = new JsonArray(features.Select(f => (JsonNode)f).ToArray()),
         }.ToJsonString();
         // The server's page, and the offline page (what's downloaded, played by the app).
-        var server = Hello(audio ? ["audio", "changeServer", "downloads", "sleep", "tunnel", "update"] : ["changeServer", "tunnel", "update"]);
+        var server = Hello(audio ? ["audio", "changeServer", "downloads", "sleep", "tunnel", "update", "autoUpdate"] : ["changeServer", "tunnel", "update", "autoUpdate"]);
         var offline = Hello(audio ? ["audio", "downloads"] : []);
         return $"if (window.top === window) window.tunaHello = location.host === '{LocalPages.Host}' ? {offline} : {server};";
     }
@@ -172,12 +172,19 @@ sealed class Bridge(MainWindow window)
                     ["available"] = release != null,
                     ["canInstall"] = release?.Download != null,
                     ["page"] = release?.Page,
+                    ["auto"] = AutoUpdate.On,
+                    ["ready"] = AutoUpdate.Staged?.Version,
+                    ["autoProblem"] = AutoUpdate.Problem,
                 };
+            case "update.auto":
+                AutoUpdate.On = Flag(args?["on"]);
+                return null;
             case "update.install":
             {
                 release ??= await Updater.Check();
                 if (release == null) return null;
-                await Updater.Install(release);
+                await Updater.Install(release, (received, total) =>
+                    window.BeginInvoke(() => Event("update", new JsonObject { ["received"] = received, ["total"] = total })));
                 // The installer closes whatever is left of Tuna and opens it again.
                 window.BeginInvoke(() => Application.Exit());
                 return null;

@@ -25,7 +25,7 @@ export function Album() {
   // The songs show all at once, with those that aren't here; if finding those takes long, without them.
   const [waited, setWaited] = useState('');
   useEffect(() => {
-    const timer = window.setTimeout(() => setWaited(id), 2500);
+    const timer = window.setTimeout(() => setWaited(id), 10_000);
     return () => window.clearTimeout(timer);
   }, [id]);
   const complete = whole.isFetched || waited === id;

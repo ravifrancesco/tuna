@@ -103,6 +103,9 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
             Task { @MainActor in await Tunnel.shared.wake() }
         }
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in Tunnel.shared.sleeping() }
+        }
         if Server.url != nil { showServer() } else { showSetup(error: nil) }
     }
 

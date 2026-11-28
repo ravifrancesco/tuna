@@ -85,6 +85,7 @@ sealed class MainWindow : Form
                 Audio = null;
             }
             await CreateWebView();
+            AutoUpdate.Start(TimeSpan.FromSeconds(20));
         }
         catch (Exception error)
         {
@@ -416,6 +417,7 @@ sealed class MainWindow : Form
         Tunnel.Stop();
         try { controller?.Close(); } catch { }
         controller = null;
+        AutoUpdate.Closing(); // a waiting update installs now
         base.OnFormClosing(e);
     }
 }

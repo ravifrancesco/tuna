@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import UIKit
 @preconcurrency import WebKit
 
 /// Away from home, as in Netfish: WireGuard inside the app (apps/common/tunnel, built in as a
@@ -166,17 +167,34 @@ final class Tunnel {
     }
 
     /// Back from the background: iOS may have closed the tunnel's connections while Tuna was
-    /// asleep. Started again if it doesn't get through any more.
+    /// asleep. They're made again where they were (the same port, so nothing reloads); only if it
+    /// still doesn't get through is it started afresh.
     func wake() async {
-        guard active, let server = Server.url, !(await reachableThroughTunnel(server)) else { return }
+        endGrace()
+        guard active, let server = Server.url else { return }
+        let woke = await Task.detached { NetfishTunnelWake() != 0 }.value
+        if woke, await reachableThroughTunnel(server, timeout: 3) { return }
         stop()
         _ = await route(server)
     }
 
-    private func reachableThroughTunnel(_ server: URL) async -> Bool {
+    /// Out of sight with the tunnel up: the half minute or so iOS gives an app to finish, so a
+    /// quick look at another app doesn't put the tunnel to sleep at all.
+    private var grace: UIBackgroundTaskIdentifier = .invalid
+    func sleeping() {
+        guard active, grace == .invalid else { return }
+        grace = UIApplication.shared.beginBackgroundTask(withName: "tunnel") { [weak self] in self?.endGrace() }
+    }
+    private func endGrace() {
+        guard grace != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(grace)
+        grace = .invalid
+    }
+
+    private func reachableThroughTunnel(_ server: URL, timeout: TimeInterval = 8) async -> Bool {
         guard let port else { return false }
         let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 8
+        config.timeoutIntervalForRequest = timeout
         let session = URLSession(configuration: config)
         defer { session.finishTasksAndInvalidate() }
         guard let (_, response) = try? await session.data(from: Self.through(server.appendingPathComponent("api/health"), port: port)) else { return false }

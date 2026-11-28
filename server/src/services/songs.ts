@@ -68,6 +68,8 @@ interface Song {
    * goes there, so it keeps its place in playlists, likes and plays.
    */
   replacing?: string;
+  /** How long the wrong one was (seconds): a copy as long is the same recording, passed over. */
+  wrongLength?: number;
   /** When it wasn't found (ms). */
   settled?: number;
   /** A file someone has for it, waiting to go into the library (in the music folder's .tuna), and its cover; who sent it. */
@@ -105,6 +107,8 @@ const AGAIN = [60_000, 5 * 60_000, 30 * 60_000];
 const LANDING = 5 * 60_000;
 
 const busy = () => songs.filter((s) => s.state === 'looking' || s.state === 'downloading');
+/** The albums of the songs Tuna got one by one ({artist, album}, each once). */
+export const albumsTunaGot = () => [...new Map(songs.filter((s) => s.state === 'ready' && s.album).map((s) => [`${firstArtist(s.artist)}|${s.album}`, { artist: firstArtist(s.artist), album: s.album! }])).values()];
 export const songsOnTheWay = () => busy().length + songs.filter((s) => s.state === 'waiting').length;
 
 /** "Song (feat. X) - 2011 Remaster", "Song (con X)" and "Song - Original" are looked for as "Song" (a remix or a live one isn't). */
@@ -426,6 +430,19 @@ type Passed = { title: number; artist: number; unwanted: number; length: number 
 function best(s: Song, responses: slskd.SResponse[], anyone = false, passed?: Passed) {
   const titles = [s.title, s.mb?.title].filter(Boolean).map((x) => words(bracketed(cleanTitle(x!))).filter((w) => !SMALL.has(w)));
   const artist = [...artistsOf(s.artist), ...(s.mb ? artistsOf(s.mb.artist) : [])].map(words);
+  // A song named as its artist ("BATTISTA" by BATTISTA): every file of theirs has the title in its
+  // name ("BATTISTA - Another song"), so the title must be there besides the artist's name.
+  const own = (title: string[]) => artist.some((a) => title.every((w) => a.includes(w)));
+  const titled = (title: string[], name: string) => {
+    let rest = words(name).filter((w) => !SMALL.has(w));
+    while (rest.length > title.length && /^\d+$/.test(rest[0]) && !/^\d+$/.test(title[0] ?? '')) rest = rest.slice(1);
+    if (rest.join(' ') === title.join(' ')) return true;
+    for (const a of artist) {
+      const at = rest.findIndex((_, i) => a.length > 0 && a.every((w, j) => rest[i + j] === w));
+      if (at >= 0) rest = [...rest.slice(0, at), ...rest.slice(at + a.length)];
+    }
+    return title.every((w) => rest.includes(w));
+  };
   const unwanted = UNWANTED.filter((u) => !hasWords(norm(bracketed(s.title)), u) && !(s.mb && hasWords(norm(bracketed(s.mb.title)), u)));
   const files = soulseekFiles();
   const sending = new Set(songs.filter((x) => x !== s && x.state === 'downloading').map((x) => x.from!.username));
@@ -439,11 +456,13 @@ function best(s: Song, responses: slskd.SResponse[], anyone = false, passed?: Pa
       const file = norm(bracketed(f.filename.split(/[\\/]/).pop() ?? ''));
       const full = norm(bracketed(f.filename));
       const no = (why: keyof Passed) => (passed && passed[why]++, true);
-      if (!titles.some((title) => title.every((w) => file.includes(w))) && no('title')) continue;
+      const stem = bracketed((f.filename.split(/[\\/]/).pop() ?? '').replace(/\.[^.]+$/, ''));
+      if (!titles.some((title) => (own(title) ? titled(title, stem) : title.every((w) => file.includes(w)))) && no('title')) continue;
       const together = full.replace(/ /g, '');
       if (!artist.some((a) => a.length && (a.every((w) => full.includes(w)) || together.includes(a.join('')))) && no('artist')) continue;
       if (unwanted.some((u) => hasWords(file, u)) && no('unwanted')) continue;
       if (s.length && f.length && Math.abs(f.length - s.length) > 6 && no('length')) continue;
+      if (s.wrongLength && f.length && Math.abs(f.length - s.wrongLength) <= 2 && no('length')) continue;
       const ext = f.filename.split('.').pop()!.toLowerCase();
       const lossless = ext === 'flac' || ext === 'alac';
       // Hi-res: more than CD's 16 bits at 44.1 or 48 kHz; when the file doesn't say, more than about 12 MB a minute.
@@ -467,7 +486,15 @@ async function start(s: Song) {
   s.state = 'looking';
   save();
   try {
-    const why = s.trackId || s.replacing ? undefined : await place(s);
+    if (s.replacing) {
+      // In the wrong one's place: the right song's length first (Lidarr's), so copies of other lengths are passed over.
+      if (s.length === undefined) {
+        await place(s).catch(() => undefined);
+        s.state = 'looking';
+      }
+      return await fetchCopy(s);
+    }
+    const why = s.trackId ? undefined : await place(s);
     // Not on an album Lidarr has: from Soulseek all the same, straight into the music folder (where Tuna has it).
     if (why && !(await musicFolder())) return notFound(s, why);
     if (why) log.info('get', `"${s.title}" by ${s.artist} is ${why}: from Soulseek straight into the music folder`);
@@ -650,7 +677,7 @@ async function replaceWith(s: Song, where: string): Promise<boolean> {
     const fits = coverFits(s, (await probe(staged))?.tags.album);
     await tag(staged, { title: was.title, artist: was.artist, album: was.album, album_artist: was.album_artist, track: was.track, disc: was.disc, date: was.date }, undefined, !fits);
     await fs.promises.rename(staged, to);
-    s.replacing = undefined;
+    Object.assign(s, { replacing: undefined, wrongLength: undefined });
     arrived(s);
     log.info('get', `"${s.title}" by ${s.artist} is another copy now, in the wrong one's place`);
     void scanNavidrome();
@@ -681,7 +708,7 @@ export async function wrongSong(auth: SubsonicAuth, by: string, id: string) {
   if (s && ['waiting', 'looking', 'downloading'].includes(s.state)) throw new HttpError(409, t('Another copy is on its way already'));
   if (!s) songs.push((s = { id: crypto.randomUUID(), artist: song.artist ?? '', title: song.title, album: song.album, by, at: new Date().toISOString(), state: 'waiting' }));
   const bad = s.from ? [`${s.from.username}|${s.from.filename}`] : [];
-  Object.assign(s, { state: 'waiting', replacing: file, tried: [...(s.tried ?? []), ...bad], refused: undefined, failures: undefined, after: undefined, from: undefined, progress: undefined, settled: undefined });
+  Object.assign(s, { state: 'waiting', replacing: file, wrongLength: song.duration || undefined, tried: [...(s.tried ?? []), ...bad], refused: undefined, failures: undefined, after: undefined, from: undefined, progress: undefined, settled: undefined });
   save();
   log.info('get', `${by} said "${song.title}" by ${song.artist ?? '?'} was the wrong song: getting another copy`);
   void tick();
@@ -1000,7 +1027,7 @@ export async function squarePicture(body: Readable): Promise<{ file: string; ext
   }
 }
 
-type NdSong = { title: string; artist?: string; album?: string; path?: string };
+type NdSong = { title: string; artist?: string; album?: string; path?: string; duration?: number };
 
 /** A picture for one song: put in its own file (its album keeps its cover). */
 export async function coverSong(auth: SubsonicAuth, by: string, id: string, body: Readable) {

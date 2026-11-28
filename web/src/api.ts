@@ -1,4 +1,4 @@
-import type { Album, AlbumDetail, AlbumWhole, Artist, ArtistDetail, Connections, DeviceCommand, GetItem, GetState, Home, Listen, ListeningStats, Lyrics, Me, MissedAlbum, Mix, Person, Playlist, PlaylistDetail, Prefs, SearchResult, ServerInfo, SoulseekFiles, SpotifyImport, StatsPeriod, Stocking, TogetherControl, TogetherRoom, TogetherSummary, Track, WaitingSong, WorldAlbum, WorldAlbumDetail, WorldArtistDetail, YearInReview } from '@tuna/shared';
+import type { Album, AlbumDetail, AlbumWhole, Artist, ArtistDetail, Connections, DeviceCommand, GetItem, GetState, Home, Listen, ListeningStats, Lyrics, Me, MissedAlbum, Mix, Person, Playlist, PlaylistDetail, Prefs, SearchResult, ServerInfo, SoulseekFiles, SpotifyImport, StatsPeriod, Stocking, TogetherControl, TogetherRoom, TogetherSummary, Track, WaitingSong, WorldAlbum, WorldAlbumDetail, WorldArtistDetail, YearInReview, StorageInfo } from '@tuna/shared';
 import { language } from './i18n';
 import { app } from './lib/native';
 
@@ -174,6 +174,8 @@ export const api = {
     call<Connections>('PUT', '/connections', patch),
   waves: () => call<NightWaves>('GET', '/waves'),
   stocking: () => call<Stocking>('GET', '/stocking'),
+  storage: () => call<StorageInfo>('GET', '/admin/storage'),
+  deleteAlbumFiles: (id: number) => call<{ freed: number }>('DELETE', `/admin/storage/album/${id}`),
   saveStocking: (perWeek: number) => call<Stocking>('PUT', '/stocking', { perWeek }),
   getMany: (albums: Array<{ artist: string; album: string; isrc?: string }>) => call<{ asked: number }>('POST', '/get/many', { albums }),
   /** Single songs (through slskd, filed by Lidarr); `songs: false`: the server got their albums instead. */

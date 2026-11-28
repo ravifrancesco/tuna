@@ -1860,6 +1860,15 @@ button.song-get:hover {
     animation: none;
   }
 }
+.now__left > * {
+  transition: opacity 0.2s ease;
+}
+.now__left.is-gathering > .cover,
+.now__left.is-gathering > .now__info,
+.now__left.is-gathering > .wave,
+.now__left.is-gathering > .progress {
+  opacity: 0;
+}
 .now__left {
   display: flex;
   flex-direction: column;
@@ -2837,6 +2846,28 @@ button.song-get:hover {
 .picks {
   display: grid;
   gap: 10px;
+  margin: 4px 0 18px;
+}
+.storage {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.storage__bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--panel-3);
+  overflow: hidden;
+}
+.storage__bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.picks__head {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
 }
 .pick {
   display: flex;

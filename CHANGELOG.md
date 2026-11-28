@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.5.9 (2026-11-28)
+
+**New**
+- **Update Tuna by itself** (Settings, in the Mac and Windows apps): new versions download in the
+  background and go in when you quit Tuna, so nothing stops.
+- **Storage, for admins** (Settings): how full the music's disk is, the biggest albums, and those
+  here a month or more that nobody has played; an album's files can go (through Lidarr, into its
+  recycle bin if it has one), and Lidarr can get them again anytime.
+
+**Changed**
+- **Albums partly here open whole at once:** each album's songs (Lidarr's or MusicBrainz's) are kept
+  on the server and looked up ahead for the albums of songs Tuna got one by one, so the songs that
+  aren't here come with the ones that are, instead of a moment later.
+- **The player opens whole:** the cover, the song's name and its waveform show together; the playing
+  song's are made ready as it starts.
+- **Top songs' picture:** a school of fish circling the gold one, the year beneath.
+- **Weekly picks** in Settings: the albums picked lately have their own heading, under "Albums a week".
+
+**Fixed**
+- **Wrong song brought the same wrong one again:** a song named as its artist ("BATTISTA" by
+  BATTISTA) matched every file of theirs; now the title has to be there besides the artist's name.
+  Copies as long as the wrong one are passed over, and the right song's length is looked up first.
+- **The tunnel away from home after the app was out of sight:** on the iPhone it keeps going for a
+  quick look at another app, and after longer its connections are made again where they were (no
+  reconnecting); on Android, a tunnel the system ended in the background starts again where it was.
+
+To update: the server (pull the new image) and the apps (automatic updates and the tunnel are in them).
+
 ## 0.5.8 (2026-11-28)
 
 **New**

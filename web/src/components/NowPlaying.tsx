@@ -9,7 +9,7 @@ import { nativeAudio } from '../lib/native';
 import { useRowGestures } from '../lib/gestures';
 import { browserOutputs, clearQueue, jump, moveInQueue, playingAs, removeFromQueue, usePlayer } from '../lib/player';
 import { QUALITIES, setQuality } from '../lib/quality';
-import { useMe } from '../lib/session';
+import { coverUrl, useMe } from '../lib/session';
 import { useTints } from '../lib/tint';
 import { Item, showMenu, TrackMenu } from './Menu';
 import { EqualizerItem } from './Equalizer';
@@ -36,6 +36,7 @@ export function NowPlaying({ tab: firstTab, onClose }: { tab?: 'lyrics' | 'queue
   // holds for that song.
   const [picked, setPicked] = useState(firstTab && { tab: firstTab, song: track?.id });
   const lyrics = useQuery({ queryKey: ['lyrics', track?.id], queryFn: () => api.lyrics(track!.id), enabled: Boolean(track), staleTime: Infinity });
+  const together = useTogether(track?.id, coverUrl(track?.cover, 1200));
   // Closing with the arrow (or Escape): it sinks back down into the player, then goes.
   const [leaving, setLeaving] = useState(false);
   const leave = useCallback(() => {
@@ -171,7 +172,7 @@ export function NowPlaying({ tab: firstTab, onClose }: { tab?: 'lyrics' | 'queue
           <MoreHorizontal size={22} />
         </button>
       </div>
-      <div className="now__left">
+      <div className={`now__left ${together ? '' : 'is-gathering'}`}>
         <Cover cover={track.cover} size={1200} steady />
         <div className="now__info">
           <div>
@@ -592,4 +593,27 @@ function QueueRow({ trackIndex, onGrip, lift }: { trackIndex: number; onClose?: 
       </div>
     </div>
   );
+}
+
+/**
+ * The song's cover, title and waveform show together: until its cover is drawn and its shape is in
+ * (each usually ready ahead), at most a moment and a half.
+ */
+function useTogether(id: string | undefined, cover: string | undefined) {
+  const wave = useQuery({ queryKey: ['wave', id], queryFn: () => api.wave(id!), enabled: Boolean(id), staleTime: Infinity, retry: false });
+  const [drawn, setDrawn] = useState<string>();
+  const [late, setLate] = useState<string>();
+  useEffect(() => {
+    if (!cover) return;
+    const img = new Image();
+    const done = () => setDrawn(cover);
+    img.onload = img.onerror = done;
+    img.src = cover;
+    if (img.complete) done();
+  }, [cover]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setLate(id), 1500);
+    return () => window.clearTimeout(timer);
+  }, [id]);
+  return late === id || ((!cover || drawn === cover) && !wave.isPending);
 }

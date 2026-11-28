@@ -129,6 +129,7 @@ const IT: Record<string, string> = {
   'On repeat': 'In loop',
   'Your playlists': 'Le tue playlist',
   'Your top songs': 'I tuoi brani più ascoltati',
+  'Needs Lidarr, in Connections below.': 'Serve Lidarr, in Collegamenti qui sotto.',
   'Top songs {year}': 'Brani più ascoltati del {year}',
   'From Spotify': 'Da Spotify',
   'Your most played': 'I tuoi più ascoltati',

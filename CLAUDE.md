@@ -85,7 +85,8 @@ Notes for anyone (person or AI assistant) working on Tuna's code.
   cover). `MOCK_LIDARR_LOOKUP_FAIL=<word,…>` makes Lidarr's
   search fail for names with those words, as its metadata server does for some. `MOCK_MB_CROWDED=<word,…>`
   makes songs with those words famous in MusicBrainz (150 compilation and live recordings before the
-  album's, and a greatest hits Lidarr doesn't keep). `MOCK_LIDARR_OTHER_IDS=<word,…>` gives Lidarr's albums with those words another source's id (Deezer's), as
+  album's, and a greatest hits Lidarr doesn't keep). `MOCK_SELF_TITLED=<artist>` names that artist's first song after them, their Soulseek copies carrying
+  their name. `MOCK_LIDARR_OTHER_IDS=<word,…>` gives Lidarr's albums with those words another source's id (Deezer's), as
   MetaMix does. `MOCK_DEEZER=1` makes Lidarr know albums from Deezer
   too, as Tubifarry's Deezer source (`…@deezer` ids). `MOCK_SLSKD_SAVE_MS` (1500): how long after a search says
   it's complete slskd saves its results. `MOCK_COVER_MS` makes each cover that slow, as Navidrome

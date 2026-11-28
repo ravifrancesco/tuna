@@ -28,7 +28,9 @@ export interface LAlbum {
   releaseDate?: string;
   artist?: LArtist;
   images?: Array<{ coverType: string; url?: string; remoteUrl?: string }>;
-  statistics?: { trackFileCount: number; trackCount: number; totalTrackCount: number; percentOfTracks: number };
+  statistics?: { trackFileCount: number; trackCount: number; totalTrackCount: number; percentOfTracks: number; sizeOnDisk?: number };
+  /** When Lidarr added it (ISO). */
+  added?: string;
   /** Its editions; the monitored one is the one Lidarr files songs into. */
   releases?: Array<{ id: number; title?: string; trackCount?: number; monitored?: boolean }>;
 }
@@ -72,6 +74,8 @@ export interface LSearchResult {
 
 export const artists = () => call<LArtist[]>('/artist');
 export const albums = (artistId: number) => call<LAlbum[]>('/album', { query: { artistId } });
+/** Every album Lidarr has. */
+export const allAlbums = () => call<LAlbum[]>('/album', { timeoutMs: 60_000 });
 export const album = (id: number) => call<LAlbum>(`/album/${id}`);
 export const queue = () =>
   call<{ records: LQueueItem[] }>('/queue', { query: { page: 1, pageSize: 200, includeUnknownArtistItems: false } }).then((q) => q.records ?? []);
@@ -118,7 +122,7 @@ export const findAlbums = (term: string) => call<LFoundAlbum[]>('/album/lookup',
 export const addArtist = (body: Record<string, unknown>) => call<LArtist>('/artist', { method: 'POST', body });
 export const albumByMbid = (mbid: string) => call<LAlbum[]>('/album', { query: { foreignAlbumId: mbid } }).then((a) => a[0]);
 export const tracks = (albumId: number) => call<LTrack[]>('/track', { query: { albumId } });
-export const trackFiles = (query: { artistId: number } | { albumId: number }) => call<Array<{ id: number; albumId: number; path: string }>>('/trackfile', { query });
+export const trackFiles = (query: { artistId: number } | { albumId: number }) => call<Array<{ id: number; albumId: number; path: string; size?: number }>>('/trackfile', { query });
 /** Some of an artist's files named as Lidarr names everything (into its album's folder), or tagged as it tags. */
 export const tidyFiles = (name: 'RenameFiles' | 'RetagFiles', artistId: number, files: number[]) => call<{ id: number }>('/command', { method: 'POST', body: { name, artistId, files } });
 export const deleteTrackFile = (id: number) => call<unknown>(`/trackfile/${id}`, { method: 'DELETE' });

@@ -6,9 +6,9 @@ namespace Tuna;
 /// <summary>
 /// Updates the Windows app from GitHub Releases: the newest release's installer is
 /// downloaded and started silently with /UPDATE, and Tuna quits. The installer closes
-/// anything still running, installs over the old version (settings stay) and opens Tuna
-/// again. Files an app downloads itself carry no "from the internet" mark, so SmartScreen
-/// doesn't stop the installer.
+/// anything still running, installs over the old version (settings and downloads stay) and
+/// opens Tuna again. Files an app downloads itself carry no "from the internet" mark, so
+/// SmartScreen doesn't stop the installer.
 /// </summary>
 static class Updater
 {
@@ -55,7 +55,7 @@ static class Updater
     }
 
     /// <summary>Downloads the installer and checks it's a Windows program; returns where it is.</summary>
-    static async Task<string> Prepare(Release release)
+    public static async Task<string> Prepare(Release release, Action<long, long> progress)
     {
         if (release.Download is not { } download) throw new Problem(L("This version can only be downloaded from its page."));
         var folder = Path.Combine(Path.GetTempPath(), "tuna-update");
@@ -65,9 +65,22 @@ static class Updater
         using (var response = await http.GetAsync(download, HttpCompletionOption.ResponseHeadersRead))
         {
             if (!response.IsSuccessStatusCode) throw new Problem(L("Couldn't download the update"));
+            var total = response.Content.Headers.ContentLength ?? 0;
             await using var source = await response.Content.ReadAsStreamAsync();
             await using var file = File.Create(installer);
-            await source.CopyToAsync(file);
+            var buffer = new byte[1 << 16];
+            long received = 0, reported = 0;
+            int read;
+            while ((read = await source.ReadAsync(buffer)) > 0)
+            {
+                await file.WriteAsync(buffer.AsMemory(0, read));
+                received += read;
+                if (received - reported > 512 * 1024 || received == total)
+                {
+                    reported = received;
+                    progress(received, total);
+                }
+            }
         }
 
         // A Windows program starts with "MZ"; anything else (an error page…) isn't run.
@@ -80,10 +93,111 @@ static class Updater
         return installer;
     }
 
-    /// <summary>Downloads the update and starts its installer silently (it opens Tuna again when done); then the caller quits.</summary>
-    public static async Task Install(Release release)
+    /// <summary>
+    /// Starts the installer silently. With reopen it opens Tuna again when done (/UPDATE);
+    /// the caller quits either way, and the installer waits for Tuna to close.
+    /// </summary>
+    public static void Start(string installer, bool reopen) =>
+        Process.Start(new ProcessStartInfo(installer, reopen ? "/S /UPDATE" : "/S") { UseShellExecute = true });
+
+    /// <summary>Updates now: uses the copy that's already waiting, or downloads it; then the caller quits.</summary>
+    public static async Task Install(Release release, Action<long, long> progress)
     {
-        var installer = await Prepare(release);
-        Process.Start(new ProcessStartInfo(installer, "/S /UPDATE") { UseShellExecute = true });
+        var installer = AutoUpdate.Take(release.Version) ?? await Prepare(release, progress);
+        Start(installer, reopen: true);
+    }
+}
+
+/// <summary>
+/// "Update Tuna by itself": a check soon after opening and every six hours; a newer
+/// version is downloaded in the background and installed when Tuna closes (it's there
+/// the next time Tuna opens), so nothing is ever interrupted.
+/// </summary>
+static class AutoUpdate
+{
+    static readonly System.Windows.Forms.Timer timer = new() { Interval = 6 * 3600 * 1000 };
+    static bool busy;
+
+    /// <summary>The version waiting for Tuna to close, and its installer.</summary>
+    public static (string Version, string Installer)? Staged { get; private set; }
+    /// <summary>Why the last try didn't work (shown in Settings).</summary>
+    public static string? Problem { get; private set; }
+
+    static AutoUpdate() => timer.Tick += async (_, _) => await Run();
+
+    public static bool On
+    {
+        get => (bool?)AppData.Config()["autoUpdate"] == true;
+        set
+        {
+            AppData.SaveConfig(c => c["autoUpdate"] = value);
+            if (value) Start(TimeSpan.FromSeconds(1));
+            else Stop();
+        }
+    }
+
+    /// <summary>Call on the window's thread.</summary>
+    public static async void Start(TimeSpan delay)
+    {
+        if (!On || timer.Enabled) return;
+        timer.Start();
+        await Task.Delay(delay);
+        await Run();
+    }
+
+    static void Stop()
+    {
+        timer.Stop();
+        Problem = null;
+        Discard();
+    }
+
+    static void Discard()
+    {
+        if (Staged is { } old) try { File.Delete(old.Installer); } catch { }
+        Staged = null;
+    }
+
+    static async Task Run()
+    {
+        if (!On || busy) return;
+        busy = true;
+        try
+        {
+            if (await Updater.Check() is not { Download: not null } release || release.Version == Staged?.Version) return;
+            var installer = await Updater.Prepare(release, (_, _) => { });
+            if (!On) return; // turned off while it downloaded
+            Staged = (release.Version, installer);
+            Problem = null;
+        }
+        catch (Exception e)
+        {
+            Problem = e.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    /// <summary>Updating now instead: the waiting installer when it's that version (an older one goes), so closing doesn't run another.</summary>
+    public static string? Take(string version)
+    {
+        var waiting = Staged;
+        if (waiting?.Version == version)
+        {
+            Staged = null;
+            return waiting.Value.Installer;
+        }
+        Discard();
+        return null;
+    }
+
+    /// <summary>Tuna is closing: install the waiting version now.</summary>
+    public static void Closing()
+    {
+        if (!On || Staged is not { } waiting) return;
+        Staged = null;
+        try { Updater.Start(waiting.Installer, reopen: false); } catch { }
     }
 }

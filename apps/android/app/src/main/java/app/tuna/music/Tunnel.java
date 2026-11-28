@@ -54,6 +54,8 @@ final class Tunnel {
     private volatile int port;
     /** The server's host: the only one sent through the tunnel. */
     private volatile String host;
+    /** The server it's up for (to start it again as it was). */
+    private volatile String server;
     private volatile boolean active;
     private volatile String problem;
 
@@ -112,9 +114,11 @@ final class Tunnel {
     }
 
     /** Runs the tunnel with this configuration; its first line ("PORT n", "OK", "ERROR …"), or null if none came in time. */
-    private String launch(String config, boolean check) throws IOException {
+    private String launch(String config, boolean check, int reuse) throws IOException {
         List<String> command = new ArrayList<>(List.of(binary(), "-dns", dns()));
         if (check) command.add("-check");
+        // Started again: on the port it had, so the page and the player carry on through it.
+        if (!check && reuse > 0) command.addAll(List.of("-port", String.valueOf(reuse)));
         Process p = new ProcessBuilder(command).redirectErrorStream(true).start();
         Writer in = new OutputStreamWriter(p.getOutputStream(), StandardCharsets.UTF_8);
         in.write(config);
@@ -147,7 +151,7 @@ final class Tunnel {
     /** A configuration, checked by the tunnel itself and kept: null, or what's wrong with it. */
     String save(String config) {
         try {
-            String said = launch(config, true);
+            String said = launch(config, true, 0);
             if (said == null) return "the tunnel didn't answer";
             if (!said.equals("OK")) return said.replaceFirst("^ERROR ", "");
         } catch (IOException e) {
@@ -166,12 +170,14 @@ final class Tunnel {
     /** Up (or already up) for this server: true once its proxy listens. Off the main thread. */
     synchronized boolean start(String server) {
         if (active && process != null && alive(process)) return true;
+        int was = active ? port : 0;
         stop();
         String config = prefs.getString(KEY, null);
         if (config == null) return false;
         host = Uri.parse(server).getHost();
+        this.server = server;
         try {
-            String said = launch(config, false);
+            String said = launch(config, false, was);
             if (said != null && said.startsWith("PORT ")) {
                 port = Integer.parseInt(said.substring(5).trim());
                 active = true;
@@ -185,6 +191,17 @@ final class Tunnel {
         Log.w(TAG, "couldn't start: " + problem);
         stop();
         return false;
+    }
+
+    /** Up, and its program still running (Android ends apps' helper programs in the background). */
+    synchronized boolean running() {
+        return active && process != null && alive(process);
+    }
+
+    /** Ended while Tuna was in the background: started again as it was (same port). Off the main thread. */
+    boolean revive() {
+        String s = server;
+        return s != null && start(s);
     }
 
     synchronized void stop() {

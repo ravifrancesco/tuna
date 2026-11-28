@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         main = MainWindow()
         main.showWindow(nil)
         NSApp.activate(ignoringOtherApps: true)
+        AutoUpdate.shared.start()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -29,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         main.audio.stop()
         Tunnel.shared.stop()
+        AutoUpdate.shared.quitting()
     }
 
     /// The Dock icon's menu: the music's controls, for when the window is closed.

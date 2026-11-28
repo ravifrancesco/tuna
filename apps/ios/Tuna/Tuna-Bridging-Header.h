@@ -3,4 +3,5 @@
 char *NetfishTunnelCheck(char *text);
 int NetfishTunnelStart(char *text, char **problem);
 void NetfishTunnelStop(void);
+int NetfishTunnelWake(void);
 void NetfishTunnelFree(char *s);

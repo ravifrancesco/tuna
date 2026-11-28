@@ -14,7 +14,7 @@ final class Bridge: NSObject, WKScriptMessageHandler {
             "version": version,
             // What AVPlayer plays as-is; the server converts the rest.
             "formats": ["mp3", "aac", "m4a", "alac", "flac", "wav"],
-            "features": ["audio", "changeServer", "downloads", "eq", "outputs", "sleep", "tunnel", "update"],
+            "features": ["audio", "changeServer", "downloads", "eq", "outputs", "sleep", "tunnel", "update", "autoUpdate"],
         ]
         let json = { (value: Any) in (try? JSONSerialization.data(withJSONObject: value)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}" }
         let server = json(hello)
@@ -147,13 +147,19 @@ final class Bridge: NSObject, WKScriptMessageHandler {
         // Updates from GitHub Releases
         case "update.check":
             release = try await Updater.check()
+            let auto = AutoUpdate.shared
             return [
                 "current": Bridge.version,
                 "latest": release?.version ?? Bridge.version,
                 "available": release != nil,
                 "canInstall": release?.download != nil,
                 "page": release?.page?.absoluteString ?? "https://github.com/\(Updater.repository)/releases",
+                "auto": auto.on,
+                "ready": auto.staged?.version ?? NSNull(),
+                "autoProblem": auto.problem ?? NSNull(),
             ] as [String: Any]
+        case "update.auto":
+            AutoUpdate.shared.on = args["on"] as? Bool ?? false
         case "update.install":
             if release == nil { release = try await Updater.check() }
             guard let found = release else { throw Problem(L("Tuna is up to date")) }

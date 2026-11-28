@@ -34,6 +34,10 @@ export interface UpdateStatus {
   available: boolean;
   canInstall: boolean;
   page?: string;
+  /** Updating by itself (Mac, Windows): on, the version downloaded and waiting for Tuna to quit, and why it last failed. */
+  auto?: boolean;
+  ready?: string | null;
+  autoProblem?: string | null;
 }
 
 type Message = { type: 'reply'; id: number; value: unknown } | { type: 'audio'; state: NativeAudioState } | { type: 'event'; name: string; value: unknown };
@@ -193,6 +197,7 @@ export const app = {
     ? {
         check: () => ask<UpdateStatus>('update.check', undefined, 30000),
         install: () => send('update.install'),
+        setAuto: has('autoUpdate') ? (on: boolean) => send('update.auto', { on }) : undefined,
       }
     : undefined,
 };

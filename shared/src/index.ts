@@ -244,6 +244,27 @@ export interface Coverage {
 }
 
 /** Keeping the library stocked (Settings, admins). */
+/** An album's files on the server (Storage, for admins). */
+export interface StorageAlbum {
+  /** Lidarr's id. */
+  id: number;
+  title: string;
+  artist: string;
+  /** Bytes. */
+  size: number;
+  cover?: string;
+}
+
+export interface StorageInfo {
+  /** The disk the music is on (bytes), where Tuna can see it. */
+  disk?: { total: number; free: number };
+  /** All the music Lidarr has (bytes). */
+  music: number;
+  biggest: StorageAlbum[];
+  /** Here a month or more and never played by anyone. */
+  unplayed: StorageAlbum[];
+}
+
 export interface Stocking {
   /** Albums a week; 0 is off. */
   perWeek: number;

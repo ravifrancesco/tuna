@@ -1,13 +1,16 @@
 import type { AlbumWhole, ArtistDetail, Track, WaitingSong, WorldAlbum, WorldAlbumDetail, WorldArtist, WorldArtistDetail } from '@tuna/shared';
 import { subsonic, type ArtistID3, type Child, type SubsonicAuth } from '../clients/navidrome';
 import { coverArtFor, lastfmSimilar, mbArtist, mbArtistAlbums, mbReleaseGroup, mbReleases, mbSearchArtists, type MbRelease, type MbReleaseGroup } from '../clients/public';
-import { MINUTE, TTLCache } from '../lib/cache';
+import fs from 'node:fs';
+import path from 'node:path';
+import { config } from '../config';
+import { writeJson } from '../lib/storage';
 import { settle } from '../lib/async';
 import { log } from '../lib/log';
 import { freshen, stateOf } from './getting';
-import { cleanTitle, lidarrAlbumNamed, songState, songStates, withTracks } from './songs';
+import { albumsTunaGot, cleanTitle, lidarrAlbumNamed, songState, songStates, withTracks } from './songs';
 import { album as libraryAlbum, findAlbum, findArtist, libraryIndex, norm, toAlbum, toArtist, toTrack, type LibraryIndex } from './library';
-import { alike } from './matching';
+import { alike, cleanAlbum } from './matching';
 import { resolve } from './stocking';
 import { isMbid } from '../clients/lidarr';
 
@@ -130,7 +133,69 @@ export async function worldAlbum(auth: SubsonicAuth, mbid: string): Promise<Worl
 
 type Whole = { kind?: AlbumWhole['kind']; tracks: Array<{ title: string; number?: number; disc?: number }> };
 const KINDS: Record<string, AlbumWhole['kind']> = { album: 'Album', ep: 'EP', single: 'Single' };
-const wholes = new TTLCache<Whole | undefined>(300);
+
+/**
+ * Albums' songs as Lidarr or MusicBrainz list them, kept on disk (they rarely change; what's missing
+ * is worked out from them at once each time): the first look-up is slow on a Raspberry Pi, after it
+ * the page opens whole. Looked up again in the background once a day old (an hour, if not found).
+ */
+const WHOLES = () => path.join(config.dataDir, 'cache', 'wholes.json');
+let kept: Record<string, { at: number; whole: Whole | null }> | undefined;
+const keptWholes = () => {
+  if (!kept) {
+    try {
+      kept = JSON.parse(fs.readFileSync(WHOLES(), 'utf8')) as typeof kept;
+    } catch {
+      kept = {};
+    }
+  }
+  return kept!;
+};
+let saving: NodeJS.Timeout | undefined;
+const saveWholes = () =>
+  void (saving ??= setTimeout(() => {
+    saving = undefined;
+    try {
+      writeJson(WHOLES(), keptWholes());
+    } catch {
+      /* a cache only */
+    }
+  }, 2000));
+const wholeKey = (artist: string, title: string) => `${norm(artist)}|${norm(cleanAlbum(title))}`;
+const refreshing = new Map<string, Promise<Whole | undefined>>();
+
+async function wholeKept(artist: string, title: string): Promise<Whole | undefined> {
+  const key = wholeKey(artist, title);
+  const hit = keptWholes()[key];
+  const look = () => {
+    let p = refreshing.get(key);
+    if (!p) {
+      p = wholeOf(artist, title)
+        .then((whole) => {
+          keptWholes()[key] = { at: Date.now(), whole: whole ?? null };
+          saveWholes();
+          return whole;
+        })
+        .finally(() => refreshing.delete(key));
+      refreshing.set(key, p);
+    }
+    return p;
+  };
+  if (!hit) return look();
+  if (Date.now() - hit.at > (hit.whole ? 86_400_000 : 3_600_000)) void look().catch(() => undefined);
+  return hit.whole ?? undefined;
+}
+
+/** The albums of songs Tuna got one by one (partly here, most of them), looked up ahead, one at a time. */
+async function warmWholes() {
+  for (const a of albumsTunaGot()) {
+    if (keptWholes()[wholeKey(a.artist, a.album)]) continue;
+    await wholeKept(a.artist, a.album).catch(() => undefined);
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+}
+setTimeout(() => void warmWholes(), 60_000);
+setInterval(() => void warmWholes(), 3_600_000);
 
 /** All an album's songs, where they're known: Lidarr's edition (from whichever source it knows it), else MusicBrainz's. */
 async function wholeOf(artist: string, title: string): Promise<Whole | undefined> {
@@ -156,7 +221,7 @@ async function wholeOf(artist: string, title: string): Promise<Whole | undefined
  */
 export async function albumWhole(auth: SubsonicAuth, id: string): Promise<AlbumWhole> {
   const a = await libraryAlbum(auth, id);
-  const whole = await wholes.wrap(id, 30 * MINUTE, () => wholeOf(a.artist, a.name)).catch(() => undefined);
+  const whole = await wholeKept(a.artist, a.name).catch(() => undefined);
   if (!whole) return { missing: [] };
   const same = (x: string, y: string) => norm(cleanTitle(x)) === norm(cleanTitle(y)) || alike(cleanTitle(x), cleanTitle(y));
   const place = (disc: number | undefined, n: number | undefined) => (disc ?? 1) * 1000 + (n ?? 999);

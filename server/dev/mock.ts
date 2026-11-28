@@ -27,6 +27,8 @@
  *   MOCK_MB_CROWDED=<word,…>: songs with those words are famous in MusicBrainz: 150 recordings on
  *   compilations, live albums and DJ mixes come before the one on their album, and their artists have
  *   a greatest hits ("The Hits") that Lidarr doesn't keep.
+ *   MOCK_SELF_TITLED=<artist>: that artist's first song is named after them, and their copies on
+ *   Soulseek carry their name ("01 - Coral Avenue - Fall Back.flac"), as many do.
  *   MOCK_LIDARR_OTHER_IDS=<word,…>: Lidarr has albums with those words under another source's id (Deezer's),
  *   as when Tubifarry's MetaMix takes an album from there.
  *   MOCK_DEEZER=1: Lidarr also knows albums from Deezer, as with Tubifarry's Deezer metadata source:
@@ -56,6 +58,7 @@ const SLSKD_SAVE_MS = Number(process.env.MOCK_SLSKD_SAVE_MS ?? 1500);
 const SLSKD_BLOCK = (process.env.MOCK_SLSKD_BLOCK ?? '').split(',').filter(Boolean);
 const COMPILATION = (process.env.MOCK_SLSKD_COMPILATION ?? '').toLowerCase().split(',').filter(Boolean);
 const OTHER_IDS = (process.env.MOCK_LIDARR_OTHER_IDS ?? '').toLowerCase().split(',').filter(Boolean);
+const SELF_TITLED = process.env.MOCK_SELF_TITLED;
 const MUSIC_DIR = process.env.MOCK_MUSIC_DIR ?? nodePath.join(os.tmpdir(), 'tuna-mock-music');
 fs.mkdirSync(MUSIC_DIR, { recursive: true });
 const SONG_FILE = /\.(flac|mp3|m4a|aac|ogg|oga|opus|wav|aiff?|wma)$/i;
@@ -247,6 +250,10 @@ for (const [ai, a] of ARTISTS.entries()) {
     albums.set(id, album);
   }
   artists.push(artist);
+}
+{
+  const own = artists.find((a) => a.name === SELF_TITLED);
+  if (own) own.albums[0].tracks[0].title = own.name;
 }
 
 // Albums only Deezer has (MOCK_DEEZER): Lidarr knows them, MusicBrainz doesn't.
@@ -723,8 +730,19 @@ const lidarrAlbum = (a: MAlbum) => {
       trackCount: a.tracks.length,
       totalTrackCount: a.tracks.length,
       percentOfTracks: Math.round((100 * files) / a.tracks.length),
+      sizeOnDisk: a.tracks.filter((t) => t.fileId !== undefined).reduce((n, t) => n + fileSize(t), 0),
     },
+    added: a.created,
   };
+};
+/** A song's file size: the real file's, else about a FLAC's for its length. */
+const fileSize = (t: MTrack) => {
+  try {
+    if (t.file) return fs.statSync(t.file).size;
+  } catch {
+    /* gone */
+  }
+  return t.duration * 110_000;
 };
 const lidarrTrack = (t: MTrack) => {
   const a = albums.get(t.albumId)!;
@@ -894,7 +912,7 @@ function peersFor(text: string) {
       byUser.set(username, [
         ...(byUser.get(username) ?? []),
         {
-          filename: `${folder}\\${String(compiled ? 7 : t.track).padStart(2, '0')} - ${compiled ? `${t.artist} - ` : ''}${t.title}.${flac ? 'flac' : 'mp3'}`,
+          filename: `${folder}\\${String(compiled ? 7 : t.track).padStart(2, '0')} - ${compiled || t.artist === SELF_TITLED ? `${t.artist} - ` : ''}${t.title}.${flac ? 'flac' : 'mp3'}`,
           size: hires ? length * 420_000 : flac ? length * cd : length * 40_000 + 4096,
           ...(hires ? { bitDepth: 24, sampleRate: 96000 } : flac ? { bitDepth: 16, sampleRate: 44100 } : { bitRate: 320 }),
           length,
@@ -1366,6 +1384,7 @@ async function lidarr(path: string, q: URLSearchParams, req: http.IncomingMessag
   if (p === '/album' && req.method === 'GET') {
     const artist = artists.find((x) => x.lidarrId === Number(q.get('artistId')));
     // Only albums of artists in Lidarr, as Lidarr.
+    if (!q.get('artistId') && !q.get('foreignAlbumId')) return json(res, 200, [...albums.values()].filter((a) => kept(a) && artists.find((x) => x.id === a.artistId)?.lidarrId).map(lidarrAlbum));
     if (q.get('foreignAlbumId')) return json(res, 200, [...albums.values()].filter((a) => a.mbid === q.get('foreignAlbumId') && kept(a) && artists.find((x) => x.id === a.artistId)?.lidarrId).map(lidarrAlbum));
     return json(res, 200, artist ? artist.albums.filter(kept).map(lidarrAlbum) : []);
   }
@@ -1389,7 +1408,7 @@ async function lidarr(path: string, q: URLSearchParams, req: http.IncomingMessag
   if (p === '/trackfile' && req.method === 'GET') {
     const artist = artists.find((x) => x.lidarrId !== undefined && x.lidarrId === Number(q.get('artistId')));
     const theirs = q.get('albumId') ? [...albums.values()].filter((a) => a.lidarrId === Number(q.get('albumId'))) : artist ? [...albums.values()].filter((a) => a.artistId === artist.id) : [];
-    return json(res, 200, theirs.flatMap((a) => a.tracks.filter((t) => t.fileId !== undefined).map((t) => ({ id: t.fileId, albumId: a.lidarrId, path: t.file ?? nodePath.join(MUSIC_DIR, a.artist, `${a.name} (${a.year})`, `${String(t.track).padStart(2, '0')} - ${t.title}.flac`) }))));
+    return json(res, 200, theirs.flatMap((a) => a.tracks.filter((t) => t.fileId !== undefined).map((t) => ({ id: t.fileId, albumId: a.lidarrId, size: fileSize(t), path: t.file ?? nodePath.join(MUSIC_DIR, a.artist, `${a.name} (${a.year})`, `${String(t.track).padStart(2, '0')} - ${t.title}.flac`) }))));
   }
   const file = p.match(/^\/trackfile\/(\d+)$/);
   if (file && req.method === 'DELETE') {
