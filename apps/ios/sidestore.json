@@ -17,20 +17,20 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.5.9",
+          "version": "0.5.10",
           "buildVersion": "1",
-          "date": "2026-11-28",
-          "localizedDescription": "New\n- Update Tuna by itself (Settings, in the Mac and Windows apps): new versions download in the background and go in when you quit Tuna, so nothing stops.\n- Storage, for admins (Settings): how full the music's disk is, the biggest albums, and those here a month or more that nobody has played; an album's files can go (through Lidarr, into its recycle bin if it has one), and Lidarr can get them again anytime.\n\nChanged\n- Albums partly here open whole at once: each album's songs (Lidarr's or MusicBrainz's) are kept on the server and looked up ahead for the albums of songs Tuna got one by one, so the songs that aren't here come with the ones that are, instead of a moment later.\n- The player opens whole: the cover, the song's name and its waveform show together; the playing song's are made ready as it starts.\n- Top songs' picture: a school of fish circling the gold one, the year beneath.\n- Weekly picks in Settings: the albums picked lately have their own heading, under \"Albums a week\".\n\nFixed\n- Wrong song brought the same wrong one again: a song named as its artist (\"BATTISTA\" by BATTISTA) matched every file of theirs; now the title has to be there besides the artist's name. Copies as long as the wrong one are passed over, and the right song's length is looked up first.\n- The tunnel away from home after the app was out of sight: on the iPhone it keeps going for a quick look at another app, and after longer its connections are made again where they were (no reconnecting); on Android, a tunnel the system ended in the background starts again where it was.\n\nTo update: the server (pull the new image) and the apps (automatic updates and the tunnel are in them).",
-          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.9/Tuna-ios.ipa",
+          "date": "2026-11-29",
+          "localizedDescription": "Changed\n- Artist pages open on the artist's picture, across the top of the page, with their name on the left over its foot (instead of a small round picture).\n\nTo update: the server (pull the new image). The apps need nothing new.",
+          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.10/Tuna-ios.ipa",
           "size": 4711087,
-          "sha256": "bd8fdf4f89d72983826d28ce378797863256a7bedf31e2117223ad168a2fa259",
+          "sha256": "8089dcfd9c2f381773ff2cf8da481fee572947721944b7110e44ded405fb6e4d",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.5.9",
-      "versionDate": "2026-11-28",
-      "versionDescription": "New\n- Update Tuna by itself (Settings, in the Mac and Windows apps): new versions download in the background and go in when you quit Tuna, so nothing stops.\n- Storage, for admins (Settings): how full the music's disk is, the biggest albums, and those here a month or more that nobody has played; an album's files can go (through Lidarr, into its recycle bin if it has one), and Lidarr can get them again anytime.\n\nChanged\n- Albums partly here open whole at once: each album's songs (Lidarr's or MusicBrainz's) are kept on the server and looked up ahead for the albums of songs Tuna got one by one, so the songs that aren't here come with the ones that are, instead of a moment later.\n- The player opens whole: the cover, the song's name and its waveform show together; the playing song's are made ready as it starts.\n- Top songs' picture: a school of fish circling the gold one, the year beneath.\n- Weekly picks in Settings: the albums picked lately have their own heading, under \"Albums a week\".\n\nFixed\n- Wrong song brought the same wrong one again: a song named as its artist (\"BATTISTA\" by BATTISTA) matched every file of theirs; now the title has to be there besides the artist's name. Copies as long as the wrong one are passed over, and the right song's length is looked up first.\n- The tunnel away from home after the app was out of sight: on the iPhone it keeps going for a quick look at another app, and after longer its connections are made again where they were (no reconnecting); on Android, a tunnel the system ended in the background starts again where it was.\n\nTo update: the server (pull the new image) and the apps (automatic updates and the tunnel are in them).",
-      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.9/Tuna-ios.ipa",
+      "version": "0.5.10",
+      "versionDate": "2026-11-29",
+      "versionDescription": "Changed\n- Artist pages open on the artist's picture, across the top of the page, with their name on the left over its foot (instead of a small round picture).\n\nTo update: the server (pull the new image). The apps need nothing new.",
+      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.10/Tuna-ios.ipa",
       "size": 4711087,
       "appPermissions": {
         "entitlements": [],
