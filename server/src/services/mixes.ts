@@ -3,6 +3,7 @@ import { subsonic, type AlbumID3, type ArtistID3, type Child, type SubsonicAuth 
 import { lbRecommendations } from '../clients/public';
 import { settle } from '../lib/async';
 import { HOUR, TTLCache } from '../lib/cache';
+import { keptAnswers } from '../lib/kept';
 import { t } from '../lib/i18n';
 import { HttpError } from '../lib/upstream';
 import { liked, libraryIndex, norm, toTrack } from './library';
@@ -197,7 +198,8 @@ export function seeded(seed: string) {
   };
 }
 
-const freshCache = new TTLCache<Track[]>(200);
+// Kept on disk: working it out asks ListenBrainz and searches the library dozens of times.
+const notPlayedKept = keptAnswers<Track[]>('not-played', () => 6 * HOUR);
 
 /**
  * Fresh catch, Tuna's Discover Weekly: the new songs Tuna got for someone this week
@@ -216,7 +218,7 @@ export async function freshCatch(auth: SubsonicAuth, listenbrainzUser?: string):
 export const notPlayedYet = (auth: SubsonicAuth, listenbrainzUser?: string) => freshFromLibrary(auth, weekOf(), listenbrainzUser);
 
 function freshFromLibrary(auth: SubsonicAuth, week: number, listenbrainzUser?: string): Promise<Track[]> {
-  return freshCache.wrap(`${auth.username}:${week}`, 6 * HOUR, async () => {
+  return notPlayedKept(`${auth.username}:${week}`, async () => {
     const played = playedIds(auth.username);
     const top = (await topArtists(auth)).slice(0, 6);
     const newest = await settle(subsonic<{ albumList2?: { album?: AlbumID3[] } }>(auth, 'getAlbumList2', { type: 'newest', size: 6 }), {});

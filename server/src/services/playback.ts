@@ -11,6 +11,7 @@ import { t } from '../lib/i18n';
 import { log } from '../lib/log';
 import { HttpError } from '../lib/upstream';
 import { authOf, mediaSessionOf, type Session } from '../sessions';
+import { homeChanged } from './home';
 import { song } from './library';
 import { keepListen } from './listens';
 import { playlistCoverFile } from './playlistCovers';
@@ -64,6 +65,7 @@ export async function countPlay(session: Session, songId: string, from: 'stream'
   else if (mine.delete(songId)) return;
   const auth = authOf(session);
   await subsonic(auth, 'scrobble', { id: songId, submission: true, time: Date.now() }).catch((err) => log.debug('playing', String(err)));
+  homeChanged(session.username);
   const tr = await song(auth, songId).catch(() => undefined);
   log.debug('playing', `${session.name} played ${tr ? `"${tr.title}" by ${tr.artist}` : songId}`);
   if (tr) keepListen(session.username, tr);

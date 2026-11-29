@@ -290,6 +290,8 @@ export interface Home {
   rows: Row[];
   /** How many songs are in Liked songs (shown first among the playlists). */
   liked: number;
+  /** A newer Home is being built: ask again shortly. */
+  stale?: boolean;
 }
 
 export interface SearchResult {

@@ -8,7 +8,7 @@ import { t } from './lib/i18n';
 import { HttpError } from './lib/upstream';
 import { authOf, mediaSessionOf, requireAdmin, requireUser, setCookie, signIn, signOut, sessionOf, COOKIE, type Session } from './sessions';
 import * as getting from './services/getting';
-import { home } from './services/home';
+import { home, homeChanged, likesChanged } from './services/home';
 import { addedDates, forgetAdded, noteAdded } from './services/added';
 import { importedSongs, LIKED, orderLiked, waitingIn } from './services/imported';
 import { addPerson, changePerson, people, removePerson } from './services/household';
@@ -78,7 +78,9 @@ export async function apiRoutes(app: FastifyInstance) {
 
   app.put<{ Body: { quality?: Me['prefs']['quality']; listenbrainzToken?: string; lastfmUser?: string } }>('/me/prefs', async (req) => {
     const s = requireUser(req);
-    return savePrefs(s.username, req.body ?? {});
+    const prefs = await savePrefs(s.username, req.body ?? {});
+    homeChanged(s.username);
+    return prefs;
   });
 
   app.get<{ Querystring: { period?: StatsPeriod } }>('/me/stats', async (req) => {
@@ -107,7 +109,9 @@ export async function apiRoutes(app: FastifyInstance) {
   app.post<{ Querystring: { name?: string }; Body: Buffer }>('/me/import/spotify', async (req) => {
     const s = requireUser(req);
     if (!Buffer.isBuffer(req.body)) throw new HttpError(400, t("There's nothing from Spotify in that file"));
-    return importSpotify(authOf(s), s.username, req.query.name ?? '', req.body);
+    const brought = await importSpotify(authOf(s), s.username, req.query.name ?? '', req.body);
+    likesChanged(s.username);
+    return brought;
   });
 
   // ---- The library -----------------------------------------------------------------------------
@@ -141,18 +145,24 @@ export async function apiRoutes(app: FastifyInstance) {
   app.post<{ Body: { name?: string; tracks?: string[] } }>('/playlists', async (req) => {
     const name = req.body?.name?.trim();
     if (!name) throw new HttpError(400, t('Give the playlist a name'));
-    const made = await library.createPlaylist(authOf(requireUser(req)), name, req.body.tracks ?? []);
+    const s = requireUser(req);
+    const made = await library.createPlaylist(authOf(s), name, req.body.tracks ?? []);
     noteAdded(made.id, req.body.tracks ?? []);
+    homeChanged(s.username);
     return made;
   });
   app.put<{ Params: { id: string }; Body: { name?: string; add?: string[]; remove?: number[]; order?: string[] } }>('/playlist/:id', async (req) => {
-    const p = await library.updatePlaylist(authOf(requireUser(req)), req.params.id, req.body ?? {});
+    const s = requireUser(req);
+    const p = await library.updatePlaylist(authOf(s), req.params.id, req.body ?? {});
     noteAdded(req.params.id, req.body?.add ?? []);
+    homeChanged(s.username);
     return p;
   });
   app.delete<{ Params: { id: string } }>('/playlist/:id', async (req) => {
-    await library.deletePlaylist(authOf(requireUser(req)), req.params.id);
+    const s = requireUser(req);
+    await library.deletePlaylist(authOf(s), req.params.id);
     forgetAdded(req.params.id);
+    homeChanged(s.username);
     return { ok: true };
   });
 
@@ -168,7 +178,9 @@ export async function apiRoutes(app: FastifyInstance) {
   app.post<{ Body: { kind: 'track' | 'album' | 'artist'; id: string; on: boolean } }>('/like', async (req) => {
     const { kind, id, on } = req.body ?? ({} as never);
     if (!['track', 'album', 'artist'].includes(kind) || !id) throw new HttpError(400, 'kind and id');
-    await library.like(authOf(requireUser(req)), kind, id, Boolean(on));
+    const s = requireUser(req);
+    await library.like(authOf(s), kind, id, Boolean(on));
+    likesChanged(s.username);
     return { ok: true };
   });
 
@@ -309,6 +321,7 @@ export async function apiRoutes(app: FastifyInstance) {
     } finally {
       await picture.done();
     }
+    homeChanged(s.username);
     log.info('covers', `${s.name} gave the playlist "${p.name}" a picture`);
     return { ok: true };
   });

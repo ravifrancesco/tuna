@@ -11,7 +11,8 @@ import { Empty, Spinner } from '../components/ui';
 import { t } from '../i18n';
 
 export function Home() {
-  const home = useQuery({ queryKey: ['home'], queryFn: api.home, staleTime: 60_000 });
+  // The server gives the Home it kept at once; while it builds a newer one, ask again shortly.
+  const home = useQuery({ queryKey: ['home'], queryFn: api.home, staleTime: 60_000, refetchInterval: (q) => (q.state.data?.stale ? 1500 : false) });
   const onItsWay = useOnItsWay();
   if (home.isLoading) return <Spinner />;
   if (!home.data) return <Empty>{t("Couldn't load your music")}</Empty>;

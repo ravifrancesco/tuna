@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.14 (2026-11-29)
+
+**Changed**
+- **Home opens at once, even after the server restarts:** each person's Home is kept on the server
+  and built again in the background, once it's a minute old or straight after a play, a like or a
+  playlist change. The page picks up the newer one by itself.
+- **ListenBrainz's suggestions are asked for once a day** and kept on disk, like Not played yet;
+  Liked songs are counted without fetching them all each time.
+
+To update: the server (pull the new image).
+
 ## 0.5.13 (2026-11-29)
 
 **Changed**

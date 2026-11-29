@@ -1,6 +1,7 @@
 import { config, userAgent } from '../config';
 import { lastfmKey } from '../connections';
 import { HOUR, TTLCache } from '../lib/cache';
+import { keptAnswers } from '../lib/kept';
 import { request, UpstreamError } from '../lib/upstream';
 
 /**
@@ -146,11 +147,12 @@ export interface LbRecording {
   releaseGroupMbid?: string;
 }
 
-const lbCache = new TTLCache<LbRecording[]>(200);
+// ListenBrainz works its suggestions out again now and then, not by the minute: asked once a day (an hour while it has none).
+const lbKept = keptAnswers<LbRecording[]>('listenbrainz', (recs) => (recs.length ? 24 * HOUR : HOUR));
 
 /** What ListenBrainz suggests for someone (from what they've listened to), with names. */
 export function lbRecommendations(user: string): Promise<LbRecording[]> {
-  return lbCache.wrap(user.toLowerCase(), 6 * HOUR, async () => {
+  return lbKept(user.toLowerCase(), async () => {
     const recs = await request<{ payload?: { mbids?: Array<{ recording_mbid: string }> } } | undefined>(
       'ListenBrainz',
       config.listenbrainzUrl,
