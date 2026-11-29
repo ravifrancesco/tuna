@@ -1,6 +1,6 @@
 import type { AlbumWhole, ArtistDetail, Track, WaitingSong, WorldAlbum, WorldAlbumDetail, WorldArtist, WorldArtistDetail } from '@tuna/shared';
 import { subsonic, type ArtistID3, type Child, type SubsonicAuth } from '../clients/navidrome';
-import { coverArtFor, lastfmSimilar, mbArtist, mbArtistAlbums, mbReleaseGroup, mbReleases, mbSearchArtists, type MbRelease, type MbReleaseGroup } from '../clients/public';
+import { coverArtFor, lastfmSimilar, lastfmTopTracks, mbArtist, mbArtistAlbums, mbReleaseGroup, mbReleases, mbSearchArtists, type MbRelease, type MbReleaseGroup } from '../clients/public';
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../config';
@@ -10,7 +10,7 @@ import { log } from '../lib/log';
 import { freshen, stateOf } from './getting';
 import { albumsTunaGot, cleanTitle, lidarrAlbumNamed, songState, songStates, withTracks } from './songs';
 import { album as libraryAlbum, findAlbum, findArtist, libraryIndex, norm, toAlbum, toArtist, toTrack, type LibraryIndex } from './library';
-import { alike, cleanAlbum } from './matching';
+import { alike, cleanAlbum, matcher, songIndex } from './matching';
 import { resolve } from './stocking';
 import { isMbid } from '../clients/lidarr';
 
@@ -53,17 +53,32 @@ export async function artistDetail(auth: SubsonicAuth, id: string): Promise<Arti
   const artist = r.artist;
   const albums = (artist.album ?? []).map(toAlbum).sort((x, y) => (y.year ?? 0) - (x.year ?? 0));
 
-  const [info, top, idx] = await Promise.all([
+  const [info, top, idx, popular, index] = await Promise.all([
     settle(
       subsonic<{ artistInfo2?: { biography?: string; musicBrainzId?: string; similarArtist?: ArtistID3[] } }>(auth, 'getArtistInfo2', { id, count: 12 }),
       {},
     ),
     settle(subsonic<{ topSongs?: { song?: Child[] } }>(auth, 'getTopSongs', { artist: artist.name, count: 10 }), {}),
     libraryIndex(auth),
+    settle(lastfmTopTracks(artist.name), []),
+    settle(songIndex(auth), undefined),
   ]);
   const bio = info.artistInfo2?.biography?.replace(/<a [^>]*>.*?<\/a>\.?/gi, '').replace(/<[^>]+>/g, '').trim() || undefined;
   let topTracks: Track[] = (top.topSongs?.song ?? []).map(toTrack);
-  if (!topTracks.length) topTracks = await mostPlayed(auth, albums.slice(0, 6).map((a) => a.id));
+  // Their most played songs everywhere (Last.fm), in its order: the ones here to play, the others to Get.
+  const topWaiting: WaitingSong[] = [];
+  if (popular.length && index) {
+    const find = matcher(index);
+    const state = songStates();
+    const here: Track[] = [];
+    for (const title of popular) {
+      const hit = find({ artist: artist.name, title });
+      if (hit && !here.some((t) => t.id === hit.id)) here.push(toTrack(hit));
+      else if (!hit) topWaiting.push({ title, artist: artist.name, after: here.length - 1, get: state({ artist: artist.name, title }) });
+    }
+    topTracks = here;
+  }
+  if (!topTracks.length && !topWaiting.length) topTracks = await mostPlayed(auth, albums.slice(0, 6).map((a) => a.id));
 
   // What else they made: MusicBrainz, minus what's here already.
   let mbid = artist.musicBrainzId || info.artistInfo2?.musicBrainzId || undefined;
@@ -92,7 +107,7 @@ export async function artistDetail(auth: SubsonicAuth, id: string): Promise<Arti
     if (inLibrary && !similar.some((x) => x.id === inLibrary) && inLibrary !== id) similar.push({ id: inLibrary, name: s.name, cover: `ar-${inLibrary}` });
   }
 
-  return { ...toArtist(artist), mbid, bio, top: topTracks.slice(0, 10), albums, elsewhere, similar: similar.slice(0, 12), similarElsewhere };
+  return { ...toArtist(artist), mbid, bio, top: topTracks.slice(0, 10), topWaiting, albums, elsewhere, similar: similar.slice(0, 12), similarElsewhere };
 }
 
 async function mostPlayed(auth: SubsonicAuth, albumIds: string[]): Promise<Track[]> {

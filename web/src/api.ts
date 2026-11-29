@@ -125,6 +125,7 @@ export const api = {
   /** An album's kind and its songs that aren't in the library (a moment after the album: it may take a while). */
   albumWhole: (id: string) => call<AlbumWhole>('GET', `/album/${encodeURIComponent(id)}/whole`),
   albumCover: (id: string, file: Blob) => send<{ ok: boolean }>(`/album/${encodeURIComponent(id)}/cover`, file),
+  appLog: (device: string, lines: Array<{ at: number; text: string }>) => call<{ ok: boolean }>('POST', '/apps/log', { device, lines }),
   wrongSong: (id: string) => call<{ ok: boolean }>('POST', `/song/${encodeURIComponent(id)}/wrong`),
   songCover: (id: string, file: Blob) => send<{ ok: boolean }>(`/song/${encodeURIComponent(id)}/cover`, file),
   playlistCover: (id: string, file: Blob) => send<{ ok: boolean }>(`/playlist/${encodeURIComponent(id)}/cover`, file),

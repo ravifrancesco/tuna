@@ -309,6 +309,7 @@ public class MainActivity extends Activity {
      * with no server, what's downloaded.
      */
     private void start(String server) {
+        if (tunnel != null) tunnel.note("the page loads again (the loading screen)");
         web.loadUrl(LOADING);
         new Thread(() -> {
             // Away from home: a tunnel above the mark on the loading page; Tuna (#tunnel) reels the logo through it.
@@ -391,6 +392,7 @@ public class MainActivity extends Activity {
     }
 
     private void showOffline() {
+        if (tunnel != null) tunnel.note("the server didn't answer: the downloads page");
         web.loadUrl(OFFLINE);
     }
 
@@ -515,18 +517,37 @@ public class MainActivity extends Activity {
         likedAway.clear();
         // The tunnel may have been ended while Tuna was in the background (Android ends apps' helper
         // programs then): started again where it was, so the page carries on without reconnecting.
+        if (tunnel != null && hiddenAt > 0 && tunnel.active()) {
+            long s = (System.currentTimeMillis() - hiddenAt) / 1000;
+            tunnel.note("back after " + (s / 60) + " min " + (s % 60) + " s" + (tunnel.running() ? ", the tunnel still running" : ", the tunnel's program had ended"));
+        }
+        hiddenAt = 0;
         if (tunnel != null && tunnel.active() && !tunnel.running()) {
             new Thread(() -> {
-                if (tunnel.revive()) runOnUiThread(() -> tunnel.applyToPage(() -> toPage(event("tunnel", tunnelStatus()))));
+                boolean back = tunnel.revive();
+                if (!back) tunnel.note("tunnel: couldn't start it again");
+                runOnUiThread(() -> {
+                    if (back) tunnel.applyToPage(() -> toPage(event("tunnel", tunnelStatus())));
+                    toPage(event("tunnelLog", null));
+                });
             }, "tuna-tunnel-revive").start();
+        } else if (tunnel != null) {
+            toPage(event("tunnelLog", null));
         }
         if (downloads != null) toPage(event("downloads", downloads.list(offlinePage())));
     }
+
+    /** When Tuna went out of sight (for the log: how long it was away). */
+    private long hiddenAt;
 
     @Override
     protected void onStop() {
         super.onStop();
         visible = false;
+        if (tunnel != null && tunnel.active()) {
+            hiddenAt = System.currentTimeMillis();
+            tunnel.note("out of sight, the tunnel up");
+        }
         if (router != null) {
             web.removeCallbacks(lookLess);
             router.removeCallback(found);
@@ -777,6 +798,9 @@ public class MainActivity extends Activity {
                     break;
                 case "tunnel.status":
                     reply(id, tunnelStatus());
+                    break;
+                case "tunnel.log":
+                    reply(id, tunnel.takeNotes());
                     break;
                 case "tunnel.save": {
                     String config = args.optString("config", "");

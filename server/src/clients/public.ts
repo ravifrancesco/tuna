@@ -302,6 +302,17 @@ export async function lastfmTopArtists(user: string): Promise<LfmSimilar[]> {
   return (res?.topartists?.artist ?? []).map((a) => ({ name: a.name, mbid: a.mbid || undefined }));
 }
 
+/** An artist's most listened-to songs on Last.fm, the most first. */
+export async function lastfmTopTracks(artist: string): Promise<string[]> {
+  const key = lastfmKey();
+  if (!key) return [];
+  const res = await request<{ toptracks?: { track?: Array<{ name: string }> } }>('Last.fm', config.lastfmUrl, '/', {
+    query: { method: 'artist.gettoptracks', limit: 10, autocorrect: 1, api_key: key, format: 'json', artist },
+    headers: headers(),
+  }).catch(() => undefined);
+  return (res?.toptracks?.track ?? []).map((t) => t.name).filter((n) => n && n !== '(null)');
+}
+
 /** An artist's most listened-to albums on Last.fm. */
 export async function lastfmTopAlbums(artist: string, mbid?: string): Promise<string[]> {
   const key = lastfmKey();

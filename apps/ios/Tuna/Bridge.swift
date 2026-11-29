@@ -134,6 +134,8 @@ final class BridgeHandler: NSObject, WKScriptMessageHandler {
         // Away from home (Settings, the server's pages only): never the configuration itself back.
         case "tunnel.status":
             return Tunnel.shared.status
+        case "tunnel.log":
+            return Tunnel.shared.takeNotes()
         case "tunnel.save":
             guard !local else { throw Problem(L("Not allowed here")) }
             return await Tunnel.shared.save(args["config"] as? String ?? "") ?? ""

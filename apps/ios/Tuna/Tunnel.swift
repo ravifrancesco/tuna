@@ -146,6 +146,7 @@ final class Tunnel {
     private func decide(_ server: URL, connecting: () -> Void) async -> Route {
         if await Server.reachable(server) {
             if active {
+                note("at home: the tunnel stops")
                 stop()
                 apply()
             }
@@ -153,29 +154,61 @@ final class Tunnel {
         }
         guard configured else { return .none }
         connecting()
+        let started = Date()
         guard await start() else {
+            note("away: the tunnel couldn't start (\(problem ?? "?"))")
             apply()
             return .none
         }
         if await reachableThroughTunnel(server) {
+            note("away: through the tunnel on port \(port ?? 0) (\(Self.took(started)))")
             apply()
             return .away
         }
+        note("away: the tunnel doesn't get through (\(Self.took(started))): stopped")
         stop()
         apply()
         return .none
     }
+
+    /// What happened to the tunnel lately, for Tuna's log: the page takes them (`tunnel.log`).
+    private(set) var notes: [[String: Any]] = []
+    /// Called when there's something new to take.
+    var onNotes: (() -> Void)?
+    func note(_ text: String) {
+        notes.append(["at": Int(Date().timeIntervalSince1970 * 1000), "text": text])
+        if notes.count > 100 { notes.removeFirst(notes.count - 100) }
+    }
+    func takeNotes() -> [[String: Any]] {
+        defer { notes = [] }
+        return notes
+    }
+    private var asleepSince: Date?
+    private static func took(_ since: Date) -> String { "\(Int(Date().timeIntervalSince(since) * 1000)) ms" }
 
     /// Back from the background: iOS may have closed the tunnel's connections while Tuna was
     /// asleep. They're made again where they were (the same port, so nothing reloads); only if it
     /// still doesn't get through is it started afresh.
     func wake() async {
         endGrace()
+        defer { onNotes?() }
         guard active, let server = Server.url else { return }
+        if let since = asleepSince {
+            let s = Int(Date().timeIntervalSince(since))
+            note("back after \(s / 60) min \(s % 60) s")
+            asleepSince = nil
+        }
+        let started = Date()
         let woke = await Task.detached { NetfishTunnelWake() != 0 }.value
-        if woke, await reachableThroughTunnel(server, timeout: 3) { return }
+        note(woke ? "tunnel: connections made again on port \(port ?? 0) (\(Self.took(started)))" : "tunnel: couldn't wake it")
+        if woke, await reachableThroughTunnel(server, timeout: 3) {
+            note("tunnel: gets through again (\(Self.took(started)))")
+            return
+        }
+        note("tunnel: doesn't get through after waking: started afresh")
         stop()
-        _ = await route(server)
+        let route = await route(server)
+        note("tunnel: started afresh, \(route) (\(Self.took(started)))")
     }
 
     /// Out of sight with the tunnel up: the half minute or so iOS gives an app to finish, so a
@@ -183,7 +216,12 @@ final class Tunnel {
     private var grace: UIBackgroundTaskIdentifier = .invalid
     func sleeping() {
         guard active, grace == .invalid else { return }
-        grace = UIApplication.shared.beginBackgroundTask(withName: "tunnel") { [weak self] in self?.endGrace() }
+        asleepSince = Date()
+        note("out of sight, the tunnel up")
+        grace = UIApplication.shared.beginBackgroundTask(withName: "tunnel") { [weak self] in
+            self?.note("iOS's half minute ran out: Tuna sleeps")
+            self?.endGrace()
+        }
     }
     private func endGrace() {
         guard grace != .invalid else { return }

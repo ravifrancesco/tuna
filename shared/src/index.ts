@@ -57,6 +57,8 @@ export interface Artist {
 export interface ArtistDetail extends Artist {
   bio?: string;
   top: Track[];
+  /** Their most played songs (Last.fm) that aren't in the library, each after the one it follows in `top`. */
+  topWaiting?: WaitingSong[];
   albums: Album[];
   /** Albums this artist made that aren't in the library (MusicBrainz), with Get. */
   elsewhere: WorldAlbum[];

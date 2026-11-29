@@ -9,6 +9,10 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import androidx.webkit.ProxyConfig;
 import androidx.webkit.ProxyController;
 import androidx.webkit.WebViewFeature;
@@ -177,11 +181,13 @@ final class Tunnel {
         host = Uri.parse(server).getHost();
         this.server = server;
         try {
+            long began = System.currentTimeMillis();
             String said = launch(config, false, was);
             if (said != null && said.startsWith("PORT ")) {
                 port = Integer.parseInt(said.substring(5).trim());
                 active = true;
                 problem = null;
+                note((was > 0 ? "tunnel: started again" + (port == was ? " on the same port " : " on another port ") : "tunnel: started on port ") + port + " (" + (System.currentTimeMillis() - began) + " ms)");
                 return true;
             }
             problem = said == null ? "the tunnel didn't answer" : said.replaceFirst("^ERROR ", "");
@@ -191,6 +197,24 @@ final class Tunnel {
         Log.w(TAG, "couldn't start: " + problem);
         stop();
         return false;
+    }
+
+    /** What happened to the tunnel lately, for Tuna's log: the page takes them (tunnel.log). */
+    private final List<JSONObject> notes = new ArrayList<>();
+
+    synchronized void note(String text) {
+        try {
+            notes.add(new JSONObject().put("at", System.currentTimeMillis()).put("text", text));
+        } catch (JSONException ignored) {
+            // can't happen
+        }
+        while (notes.size() > 100) notes.remove(0);
+    }
+
+    synchronized JSONArray takeNotes() {
+        JSONArray all = new JSONArray(notes);
+        notes.clear();
+        return all;
     }
 
     /** Up, and its program still running (Android ends apps' helper programs in the background). */

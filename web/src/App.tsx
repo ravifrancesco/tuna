@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes, useLocation } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import type { ServerInfo } from "@tuna/shared";
 import { api, ApiError, onSignedOut } from "./api";
+import { app, hello, onEvent } from "./lib/native";
 import { PillPlayer } from "./components/PillPlayer";
 import { Resizer } from "./components/Resizer";
 import { MenuHost, PlaylistPickerHost } from "./components/Menu";
@@ -139,6 +140,16 @@ export function App() {
   useLayoutEffect(() => {
     if (me) keepPages(qc, me.username);
   }, [me?.username, qc]); // eslint-disable-line react-hooks/exhaustive-deps
+  // What the app's tunnel did away from home, into Tuna's log (the app says when there's more).
+  useEffect(() => {
+    if (!me || !app.tunnelLog) return;
+    const pass = async () => {
+      const lines = await app.tunnelLog?.().catch(() => undefined);
+      if (lines?.length) await api.appLog(hello?.platform ?? 'app', lines).catch(() => undefined);
+    };
+    void pass();
+    return onEvent((name) => name === 'tunnelLog' && void pass());
+  }, [me?.username]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (me) void restore();
     else qc.clear();

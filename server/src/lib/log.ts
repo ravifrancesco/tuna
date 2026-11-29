@@ -60,6 +60,8 @@ export const log = {
 
 /** A time in the log: "2026-10-24 02:00" (the household's time). */
 export const logTime = (at: number) => stamp(new Date(at)).slice(0, 16);
+/** The time of day of a moment (HH:MM:SS), in the household's time zone. */
+export const logClock = (at: number) => stamp(new Date(at)).slice(11, 19);
 
 /** Sizes in the log: "2.6 GB". */
 export const gb = (bytes: number | undefined) => (bytes ? `${(bytes / 1024 ** 3).toFixed(1)} GB` : '? GB');

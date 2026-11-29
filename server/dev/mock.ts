@@ -1718,6 +1718,12 @@ function lastfm(q: URLSearchParams, res: http.ServerResponse) {
     const a = artists.find((x) => x.mbid === q.get('mbid') || x.name.toLowerCase() === (q.get('artist') ?? '').toLowerCase());
     return json(res, 200, { topalbums: { album: (a?.albums ?? []).filter((x) => x.type === 'Album').map((x) => ({ name: x.name })) } });
   }
+  if (method === 'artist.gettoptracks') {
+    // Their songs in an order of their own, the most played first: some on albums the library hasn't got.
+    const a = artists.find((x) => x.name.toLowerCase() === (q.get('artist') ?? '').toLowerCase());
+    const theirs = (a?.albums ?? []).flatMap((x) => x.tracks).sort((x, y) => hash(`top:${x.id}`) - hash(`top:${y.id}`));
+    return json(res, 200, { toptracks: { track: theirs.slice(0, Number(q.get('limit') ?? 10)).map((x) => ({ name: x.title })) } });
+  }
   if (method === 'track.getsimilar') {
     const named = (s: string, p: string) => s.toLowerCase() === (q.get(p) ?? '').toLowerCase();
     const seed = [...tracks.values()].find((t) => t.mbid === q.get('mbid') || (named(t.artist, 'artist') && named(t.title, 'track')));

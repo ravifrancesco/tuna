@@ -22,6 +22,22 @@ export function Artist() {
   const a = artist.data;
   if (!a) return <Empty>{t("Couldn't find this artist")}</Empty>;
   const photo = coverUrl(a.cover, 1200);
+  // The first five (or all) of the popular songs, the ones here and the ones to Get, in their order.
+  const popular = (() => {
+    const waiting = a.topWaiting ?? [];
+    if (allTop) return { tracks: a.top, waiting };
+    let shown = 0;
+    let tracks = 0;
+    const kept: typeof waiting = [];
+    const take = (after: number) => waiting.filter((w) => w.after === after).forEach((w) => shown < 5 && (kept.push(w), shown++));
+    take(-1);
+    for (let i = 0; i < a.top.length && shown < 5; i++) {
+      tracks++;
+      shown++;
+      take(i);
+    }
+    return { tracks: a.top.slice(0, tracks), waiting: kept };
+  })();
   return (
     <div className="page--flush">
       <header className="hero hero--artist" style={{ '--hero': tint } as React.CSSProperties}>
@@ -42,11 +58,11 @@ export function Artist() {
           {following ? t('Following') : t('Follow')}
         </button>
       </div>
-      {a.top.length > 0 && (
+      {(a.top.length > 0 || (a.topWaiting?.length ?? 0) > 0) && (
         <div className="section">
           <h2>{t('Popular')}</h2>
-          <TrackList tracks={allTop ? a.top : a.top.slice(0, 5)} source={{ kind: 'artist', id: a.id, title: a.name }} compact />
-          {a.top.length > 5 && (
+          <TrackList tracks={popular.tracks} waiting={popular.waiting} source={{ kind: 'artist', id: a.id, title: a.name }} compact />
+          {a.top.length + (a.topWaiting?.length ?? 0) > 5 && (
             <button className="btn btn--ghost btn--small" style={{ marginTop: 8 }} onClick={() => setAllTop(!allTop)}>
               {allTop ? t('Show less') : t('Show more')}
             </button>

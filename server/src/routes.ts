@@ -15,7 +15,7 @@ import { addPerson, changePerson, people, removePerson } from './services/househ
 import * as library from './services/library';
 import { setPlaylistCover } from './services/playlistCovers';
 import { deleteAlbumFiles, storage } from './services/storage';
-import { log } from './lib/log';
+import { log, logClock } from './lib/log';
 import { listeningHistory, listeningStats, yearInReview } from './services/listens';
 import { importSpotify } from './services/spotify';
 import { getMany, missedAlbums, saveStocking, stillToAsk, stocking, stopAsking } from './services/stocking';
@@ -275,6 +275,16 @@ export async function apiRoutes(app: FastifyInstance) {
   // Storage, for admins: the disk, the biggest albums, the ones nobody plays; an album's files can go.
   app.get('/admin/storage', async (req) => (requireAdmin(req), storage()));
   app.delete<{ Params: { id: string } }>('/admin/storage/album/:id', async (req) => deleteAlbumFiles(requireAdmin(req).name, Number(req.params.id)));
+  // What the apps' tunnel did away from home (out of sight, back, woken or started afresh): debug lines (LOG_LEVEL=debug).
+  app.post<{ Body: { device?: string; lines?: Array<{ at?: number; text?: string }> } }>('/apps/log', async (req) => {
+    const s = requireUser(req);
+    const device = ({ ios: 'iPhone', android: 'Android', mac: 'Mac', windows: 'Windows' } as Record<string, string>)[String(req.body?.device)] ?? 'app';
+    for (const l of (req.body?.lines ?? []).slice(0, 100)) {
+      const text = String(l.text ?? '').replace(/\s+/g, ' ').slice(0, 300);
+      if (text) log.debug('apps', `${s.name}'s ${device}, ${logClock(Number(l.at) || Date.now())}: ${text}`);
+    }
+    return { ok: true };
+  });
   // The wrong song: another copy, in its place.
   app.post<{ Params: { id: string } }>('/song/:id/wrong', async (req) => {
     const s = requireUser(req);

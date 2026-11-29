@@ -193,6 +193,8 @@ export const app = {
         offline: () => send('downloads.offline'),
       }
     : undefined,
+  /** What the tunnel did lately (the app keeps it until asked), for Tuna's log. */
+  tunnelLog: has('tunnel') ? () => ask<Array<{ at: number; text: string }>>('tunnel.log') : undefined,
   update: has('update')
     ? {
         check: () => ask<UpdateStatus>('update.check', undefined, 30000),

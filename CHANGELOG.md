@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.12 (2026-11-29)
+
+**Changed**
+- **An artist's popular songs are their most played everywhere** (Last.fm), in its order: the ones
+  here play, the others show among them, greyed, with Get.
+
+**New**
+- **The iPhone and Android apps tell Tuna's log what their tunnel did** away from home: out of sight,
+  back after how long, woken where it was or started afresh, and how long that took. Debug lines:
+  they're written with `LOG_LEVEL=debug` (search the log for "apps").
+
+To update: the server (pull the new image) and the iPhone and Android apps.
+
 ## 0.5.11 (2026-11-29)
 
 **Changed**

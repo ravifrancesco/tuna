@@ -94,6 +94,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             self.send(["type": "audio", "state": self.player.state])
         }
         // Away from home: the player and the downloads through the tunnel too, while it's on.
+        Tunnel.shared.onNotes = { [weak self] in self?.send(["type": "event", "name": "tunnelLog", "value": NSNull()]) }
         Tunnel.shared.onChange = { [weak self] in
             self?.player.tunnelPort = Tunnel.shared.port
             OfflineStore.shared.tunnelPort = Tunnel.shared.port
@@ -123,6 +124,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     /// doesn't answer gets the downloads, or the address page when there are none.
     func showServer() {
         guard let server = Server.url else { return showSetup(error: nil) }
+        Tunnel.shared.note("the page loads again (the loading screen)")
         web.load(URLRequest(url: LocalScheme.url("loading.html")))
         Task { @MainActor in
             // Away from home: a tunnel above the mark on the loading page; once through, Tuna (#tunnel)
@@ -147,6 +149,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     /// What's downloaded, without the server (apps/common/offline.html).
     func showOffline() {
+        Tunnel.shared.note("the server didn't answer: the downloads page")
         web.load(URLRequest(url: LocalScheme.url("offline.html")))
     }
 
