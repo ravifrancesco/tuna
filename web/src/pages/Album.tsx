@@ -21,7 +21,9 @@ export function Album() {
   const { id = '' } = useParams();
   const album = useQuery({ queryKey: ['album', id], queryFn: () => api.album(id) });
   // The rest of the album (its kind, and its songs that aren't here), once it's known.
-  const whole = useQuery({ queryKey: ['album-whole', id], queryFn: () => api.albumWhole(id), staleTime: 5 * 60_000 });
+  // Usually with the album itself (one answer); asked on its own when the server hasn't it yet.
+  const asked = useQuery({ queryKey: ['album-whole', id], queryFn: () => api.albumWhole(id), staleTime: 5 * 60_000, enabled: album.isFetched && !album.data?.whole });
+  const whole = { data: album.data?.whole ?? asked.data, isFetched: Boolean(album.data?.whole) || asked.isFetched };
   // The songs show all at once, with those that aren't here; if finding those takes long, without them.
   const [waited, setWaited] = useState('');
   useEffect(() => {

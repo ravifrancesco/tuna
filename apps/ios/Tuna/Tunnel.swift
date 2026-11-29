@@ -143,8 +143,22 @@ final class Tunnel {
         return answer
     }
 
+    /// The server's address only works at home (a private one, or a home network's name) and the
+    /// phone isn't on Wi-Fi: no use trying it (that waited seconds on mobile data), the tunnel at once.
+    private func onlyAway(_ server: URL) -> Bool {
+        guard configured, let host = server.host?.lowercased() else { return false }
+        let path = network.currentPath
+        if path.usesInterfaceType(.wifi) || path.usesInterfaceType(.wiredEthernet) { return false }
+        let parts = host.split(separator: ".").compactMap { Int($0) }
+        let privateIP = parts.count == 4 && (parts[0] == 10 || (parts[0] == 192 && parts[1] == 168) || (parts[0] == 172 && (16...31).contains(parts[1])))
+        let homeName = !host.contains(".") || [".local", ".lan", ".home", ".internal", ".home.arpa"].contains { host.hasSuffix($0) }
+        return privateIP || homeName
+    }
+
     private func decide(_ server: URL, connecting: () -> Void) async -> Route {
-        if await Server.reachable(server) {
+        if onlyAway(server) {
+            note("on mobile data: straight through the tunnel")
+        } else if await Server.reachable(server) {
             if active {
                 note("at home: the tunnel stops")
                 stop()

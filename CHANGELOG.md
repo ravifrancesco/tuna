@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.13 (2026-11-29)
+
+**Changed**
+- **Faster over mobile data:** the server's answers are packed small (a big Liked songs to about a
+  tenth); an artist's page matches its popular songs among the artist's own and keeps what
+  MusicBrainz and Last.fm say for a day; an album page whose songs the server knows comes in one
+  answer, not two.
+- **Away from home on mobile data, straight through the tunnel:** an address that only works at
+  home isn't tried first (that waited a few seconds).
+- **Albums on phones show their songs' numbers**, so the names aren't at the edge.
+- **Top songs' picture:** the gold fish clear of the ones circling it.
+
+To update: the server (pull the new image) and the iPhone and Android apps.
+
 ## 0.5.12 (2026-11-29)
 
 **Changed**

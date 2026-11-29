@@ -111,6 +111,18 @@ export interface SongIndex {
 }
 const songsCache = new TTLCache<SongIndex>(1);
 
+/** These songs, found by artist and title, and by album and title. */
+export function indexOf(songs: Child[], idx: SongIndex = { byArtist: new Map(), byAlbum: new Map(), songsOf: new Map() }): SongIndex {
+  for (const c of songs) {
+    for (const a of artistsOf(c.artist ?? '')) idx.songsOf.set(a, [...(idx.songsOf.get(a) ?? []), c]);
+    for (const title of titles(c.title)) {
+      for (const a of artistsOf(c.artist ?? '')) if (!idx.byArtist.has(`${a}|${title}`)) idx.byArtist.set(`${a}|${title}`, c);
+      if (c.album && !idx.byAlbum.has(`${norm(c.album)}|${title}`)) idx.byAlbum.set(`${norm(c.album)}|${title}`, c);
+    }
+  }
+  return idx;
+}
+
 /** Every song in the library (Navidrome lists them all for an empty search). */
 export function songIndex(auth: SubsonicAuth): Promise<SongIndex> {
   return songsCache.wrap('songs', 10 * MINUTE, async () => {
@@ -118,13 +130,7 @@ export function songIndex(auth: SubsonicAuth): Promise<SongIndex> {
     for (let offset = 0; offset < 1_000_000; offset += 500) {
       const r = await subsonic<{ searchResult3?: { song?: Child[] } }>(auth, 'search3', { query: '""', songCount: 500, songOffset: offset, albumCount: 0, artistCount: 0 });
       const songs = r.searchResult3?.song ?? [];
-      for (const c of songs) {
-        for (const a of artistsOf(c.artist ?? '')) idx.songsOf.set(a, [...(idx.songsOf.get(a) ?? []), c]);
-        for (const title of titles(c.title)) {
-          for (const a of artistsOf(c.artist ?? '')) if (!idx.byArtist.has(`${a}|${title}`)) idx.byArtist.set(`${a}|${title}`, c);
-          if (c.album && !idx.byAlbum.has(`${norm(c.album)}|${title}`)) idx.byAlbum.set(`${norm(c.album)}|${title}`, c);
-        }
-      }
+      indexOf(songs, idx);
       if (songs.length < 500) break;
     }
     return idx;

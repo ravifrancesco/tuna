@@ -217,6 +217,20 @@ final class Tunnel {
         return all;
     }
 
+    /** The server's address only works at home (a private one, or a home network's name) and the phone isn't on Wi-Fi. */
+    boolean onlyAway(String server) {
+        if (!configured()) return false;
+        String host = Uri.parse(server).getHost();
+        if (host == null) return false;
+        host = host.toLowerCase(java.util.Locale.ROOT);
+        ConnectivityManager networks = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+        android.net.NetworkCapabilities caps = networks == null ? null : networks.getNetworkCapabilities(networks.getActiveNetwork());
+        if (caps == null || caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)) return false;
+        boolean privateIp = host.matches("^(10\\.\\d+|192\\.168|172\\.(1[6-9]|2\\d|3[01]))\\.\\d+\\.\\d+$") || host.matches("^192\\.168\\.\\d+\\.\\d+$");
+        boolean homeName = !host.contains(".") || host.endsWith(".local") || host.endsWith(".lan") || host.endsWith(".home") || host.endsWith(".internal") || host.endsWith(".home.arpa");
+        return privateIp || homeName;
+    }
+
     /** Up, and its program still running (Android ends apps' helper programs in the background). */
     synchronized boolean running() {
         return active && process != null && alive(process);

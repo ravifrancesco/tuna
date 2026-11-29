@@ -43,6 +43,8 @@ export interface Album {
 export interface AlbumDetail extends Album {
   tracks: Track[];
   moreBy: Album[];
+  /** Its kind and the songs that aren't here, when the server has them already (one answer, not two). */
+  whole?: AlbumWhole;
 }
 
 export interface Artist {

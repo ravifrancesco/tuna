@@ -1630,6 +1630,21 @@ button.song-get:hover {
     grid-column: 2;
   }
 }
+/* Phones, an album's songs (no pictures): their numbers, as on a computer, so the names aren't at the edge. */
+@media (max-width: 899px) {
+  .tracks--numbers .track {
+    grid-template-columns: 22px minmax(0, 1fr) 36px;
+  }
+  .tracks--numbers .track.track--waiting {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+  }
+  .tracks--numbers .track__n {
+    display: grid !important;
+  }
+  .tracks--numbers .track__get {
+    grid-column: 3;
+  }
+}
 
 .get {
   display: inline-flex;

@@ -136,7 +136,10 @@ final class Server {
      * (`connecting` first). A tunnel that isn't needed (or doesn't get through) stops. Off the main thread.
      */
     static Route route(String server, Tunnel tunnel, Runnable connecting) {
-        if (reachableDirectly(server)) {
+        // An address that only works at home, off Wi-Fi: no use trying it (that waited seconds on mobile data).
+        if (tunnel.onlyAway(server)) {
+            tunnel.note("on mobile data: straight through the tunnel");
+        } else if (reachableDirectly(server)) {
             tunnel.stop();
             return Route.HOME;
         }

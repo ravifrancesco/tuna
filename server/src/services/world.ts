@@ -1,16 +1,16 @@
-import type { AlbumWhole, ArtistDetail, Track, WaitingSong, WorldAlbum, WorldAlbumDetail, WorldArtist, WorldArtistDetail } from '@tuna/shared';
+import type { AlbumDetail, AlbumWhole, ArtistDetail, Track, WaitingSong, WorldAlbum, WorldAlbumDetail, WorldArtist, WorldArtistDetail } from '@tuna/shared';
 import { subsonic, type ArtistID3, type Child, type SubsonicAuth } from '../clients/navidrome';
-import { coverArtFor, lastfmSimilar, lastfmTopTracks, mbArtist, mbArtistAlbums, mbReleaseGroup, mbReleases, mbSearchArtists, type MbRelease, type MbReleaseGroup } from '../clients/public';
+import { coverArtFor, lastfmSimilar, lastfmTopTracks, mbArtist, mbArtistAlbums, mbReleaseGroup, mbReleases, mbSearchArtists, type LfmSimilar, type MbRelease, type MbReleaseGroup } from '../clients/public';
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../config';
 import { writeJson } from '../lib/storage';
 import { settle } from '../lib/async';
-import { log } from '../lib/log';
 import { freshen, stateOf } from './getting';
 import { albumsTunaGot, cleanTitle, lidarrAlbumNamed, songState, songStates, withTracks } from './songs';
 import { album as libraryAlbum, findAlbum, findArtist, libraryIndex, norm, toAlbum, toArtist, toTrack, type LibraryIndex } from './library';
-import { alike, cleanAlbum, matcher, songIndex } from './matching';
+import { alike, cleanAlbum, indexOf, matcher } from './matching';
+import { keptAnswers } from '../lib/kept';
 import { resolve } from './stocking';
 import { isMbid } from '../clients/lidarr';
 
@@ -48,26 +48,50 @@ export async function worldArtist(auth: SubsonicAuth, mbid: string): Promise<Wor
 }
 
 /** An artist in the library, with what else they made and who's like them. */
+/** What MusicBrainz and Last.fm say of an artist (kept a day; ten minutes if they didn't answer). */
+type Outside = { mbid?: string; groups: MbReleaseGroup[]; similar: LfmSimilar[]; popular: string[]; failed?: boolean };
+const outside = keptAnswers<Outside>('artists', (o) => (o.failed ? 10 * 60_000 : 86_400_000));
+
+async function lookOutside(name: string, known?: string): Promise<Outside> {
+  let failed = false;
+  const note = () => ((failed = true), undefined);
+  let mbid = known;
+  if (!mbid) {
+    const found = await mbSearchArtists(`artist:"${name}"`).catch(() => (note(), []));
+    mbid = found.find((x) => norm(x.name) === norm(name) && (x.score ?? 0) >= 90)?.id;
+  }
+  const [groups, similar, popular] = await Promise.all([
+    mbid ? mbArtistAlbums(mbid).catch(() => (note(), [] as MbReleaseGroup[])) : Promise.resolve([] as MbReleaseGroup[]),
+    lastfmSimilar(name, mbid).catch(() => (note(), [] as LfmSimilar[])),
+    lastfmTopTracks(name).catch(() => (note(), [] as string[])),
+  ]);
+  return { mbid, groups, similar, popular, failed: failed || undefined };
+}
+
 export async function artistDetail(auth: SubsonicAuth, id: string): Promise<ArtistDetail> {
   const r = await subsonic<{ artist: ArtistID3 }>(auth, 'getArtist', { id });
   const artist = r.artist;
   const albums = (artist.album ?? []).map(toAlbum).sort((x, y) => (y.year ?? 0) - (x.year ?? 0));
 
-  const [info, top, idx, popular, index] = await Promise.all([
+  const [info, top, idx, theirs] = await Promise.all([
     settle(
       subsonic<{ artistInfo2?: { biography?: string; musicBrainzId?: string; similarArtist?: ArtistID3[] } }>(auth, 'getArtistInfo2', { id, count: 12 }),
       {},
     ),
     settle(subsonic<{ topSongs?: { song?: Child[] } }>(auth, 'getTopSongs', { artist: artist.name, count: 10 }), {}),
     libraryIndex(auth),
-    settle(lastfmTopTracks(artist.name), []),
-    settle(songIndex(auth), undefined),
+    // Their own songs here (not the whole library): to find the popular ones among.
+    settle(subsonic<{ searchResult3?: { song?: Child[] } }>(auth, 'search3', { query: artist.name, songCount: 500, albumCount: 0, artistCount: 0 }), {}),
   ]);
+  const known = artist.musicBrainzId || info.artistInfo2?.musicBrainzId || undefined;
+  const out = await outside(`${norm(artist.name)}|${known ?? ''}`, () => lookOutside(artist.name, known)).catch(() => ({ groups: [], similar: [], popular: [] }) as Outside);
+  const popular = out.popular;
+  const index = indexOf(theirs.searchResult3?.song ?? []);
   const bio = info.artistInfo2?.biography?.replace(/<a [^>]*>.*?<\/a>\.?/gi, '').replace(/<[^>]+>/g, '').trim() || undefined;
   let topTracks: Track[] = (top.topSongs?.song ?? []).map(toTrack);
   // Their most played songs everywhere (Last.fm), in its order: the ones here to play, the others to Get.
   const topWaiting: WaitingSong[] = [];
-  if (popular.length && index) {
+  if (popular.length) {
     const find = matcher(index);
     const state = songStates();
     const here: Track[] = [];
@@ -81,23 +105,18 @@ export async function artistDetail(auth: SubsonicAuth, id: string): Promise<Arti
   if (!topTracks.length && !topWaiting.length) topTracks = await mostPlayed(auth, albums.slice(0, 6).map((a) => a.id));
 
   // What else they made: MusicBrainz, minus what's here already.
-  let mbid = artist.musicBrainzId || info.artistInfo2?.musicBrainzId || undefined;
-  if (!mbid) {
-    const found = await settle(mbSearchArtists(`artist:"${artist.name}"`), []);
-    mbid = found.find((x) => norm(x.name) === norm(artist.name) && (x.score ?? 0) >= 90)?.id;
-  }
+  const mbid = out.mbid;
   let elsewhere: WorldAlbum[] = [];
   if (mbid) {
     await freshen();
-    const groups = await settle(mbArtistAlbums(mbid), [], (err) => log.debug('world', `MusicBrainz: ${String(err)}`));
-    elsewhere = groups
+    elsewhere = out.groups
       .map((g) => toWorldAlbum({ ...g, 'artist-credit': g['artist-credit'] ?? [{ name: artist.name, artist: { id: mbid!, name: artist.name } }] }, idx))
       .filter((w) => !w.albumId && !albums.some((a) => norm(a.name) === norm(w.title)))
       .sort((x, y) => typeOrder[x.type ?? 'Other'] - typeOrder[y.type ?? 'Other'] || newestFirst(x, y));
   }
 
   const similar = (info.artistInfo2?.similarArtist ?? []).map(toArtist);
-  const lfm = await settle(lastfmSimilar(artist.name, mbid), []);
+  const lfm = out.similar;
   const similarElsewhere: WorldArtist[] = lfm
     .filter((s) => s.mbid && !findArtist(idx, s.mbid, s.name))
     .slice(0, 12)
@@ -237,7 +256,19 @@ async function wholeOf(artist: string, title: string): Promise<Whole | undefined
 export async function albumWhole(auth: SubsonicAuth, id: string): Promise<AlbumWhole> {
   const a = await libraryAlbum(auth, id);
   const whole = await wholeKept(a.artist, a.name).catch(() => undefined);
-  if (!whole) return { missing: [] };
+  return whole ? wholeFrom(a, whole) : { missing: [] };
+}
+
+/** The album with its kind and missing songs, when they're kept already (the album page's one answer). */
+export async function albumWithWhole(auth: SubsonicAuth, id: string): Promise<AlbumDetail> {
+  const a = await libraryAlbum(auth, id);
+  const hit = keptWholes()[wholeKey(a.artist, a.name)];
+  if (!hit) return a;
+  if (Date.now() - hit.at > (hit.whole ? 86_400_000 : 3_600_000)) void wholeKept(a.artist, a.name).catch(() => undefined);
+  return { ...a, whole: hit.whole ? wholeFrom(a, hit.whole) : { missing: [] } };
+}
+
+function wholeFrom(a: AlbumDetail, whole: Whole): AlbumWhole {
   const same = (x: string, y: string) => norm(cleanTitle(x)) === norm(cleanTitle(y)) || alike(cleanTitle(x), cleanTitle(y));
   const place = (disc: number | undefined, n: number | undefined) => (disc ?? 1) * 1000 + (n ?? 999);
   const state = songStates();

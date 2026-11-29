@@ -1,3 +1,5 @@
+import { promisify } from 'node:util';
+import zlib from 'node:zlib';
 import Fastify, { LogController, type FastifyError } from 'fastify';
 import cookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
@@ -8,6 +10,7 @@ import { HttpError, NotConfiguredError, UpstreamError } from './lib/upstream';
 import { apiRoutes } from './routes';
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const gzip = promisify(zlib.gzip);
 
 export async function buildApp() {
   const app = Fastify({
@@ -46,6 +49,18 @@ export async function buildApp() {
     const json = (req.headers['content-type'] ?? '').includes('application/json');
     if (json || req.headers['x-tuna'] || req.headers.authorization?.startsWith('Bearer ')) return;
     throw new HttpError(403, 'Missing X-Tuna header');
+  });
+
+  // The server's answers packed small (a big Liked songs is a few hundred kB of text, a tenth of it
+  // packed): they come much faster over mobile data and the tunnel.
+  app.addHook('onSend', async (req, reply, payload) => {
+    if (typeof payload !== 'string' || payload.length < 1500 || reply.getHeader('content-encoding')) return payload;
+    if (!/\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))) return payload;
+    if (!String(reply.getHeader('content-type') ?? '').includes('json')) return payload;
+    reply.header('content-encoding', 'gzip');
+    reply.header('vary', 'accept-encoding');
+    reply.removeHeader('content-length');
+    return gzip(payload, { level: 5 });
   });
 
   await app.register(apiRoutes, { prefix: '/api' });

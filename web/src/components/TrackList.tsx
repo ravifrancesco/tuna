@@ -55,7 +55,7 @@ export function TrackList({
   const box = useRef<HTMLDivElement>(null);
   const [from, to, rowHeight] = useNearby(box, rows.length);
   return (
-    <div ref={box} className={`tracks ${compact ? 'tracks--compact' : ''}`} role="list">
+    <div ref={box} className={`tracks ${compact ? 'tracks--compact' : ''} ${numbers ? 'tracks--numbers' : ''}`} role="list">
       {from > 0 && <div style={{ height: from * rowHeight }} aria-hidden />}
       {rows.slice(from, to)}
       {to < rows.length && <div style={{ height: (rows.length - to) * rowHeight }} aria-hidden />}
