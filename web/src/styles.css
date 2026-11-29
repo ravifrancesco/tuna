@@ -1024,26 +1024,54 @@ html.tv .mobile-only {
     font-size: 28px;
   }
 }
-.hero--artist {
-  min-height: 300px;
-  align-items: flex-end;
+/* An artist: their picture across the top, their name over its foot on the left. */
+.hero.hero--artist {
+  display: block;
   position: relative;
+  min-height: clamp(280px, 44vh, 460px);
+  padding: 0;
   overflow: hidden;
+  text-align: left;
+  background: var(--hero, #2a2340);
 }
-.hero--artist .hero__bg {
+.hero--artist .hero__photo {
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  inset: 0;
   background-size: cover;
-  background-position: center 30%;
-  filter: blur(40px) saturate(1.3);
-  opacity: 0.55;
-  transform: scale(1.2);
+  background-position: center 22%;
 }
-.hero--artist > *:not(.hero__bg) {
-  position: relative;
+.hero--artist::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(19, 17, 27, 0) 40%, rgba(19, 17, 27, 0.82) 100%);
+}
+.hero--artist .hero__text {
+  position: absolute;
+  z-index: 1;
+  left: 28px;
+  right: 28px;
+  bottom: 22px;
+}
+.hero--artist h1 {
+  margin-bottom: 0;
+  font-size: clamp(40px, 7vw, 96px);
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.35);
+}
+@media (max-width: 899px) {
+  .hero.hero--artist {
+    min-height: 48vh;
+    padding: 0;
+    text-align: left;
+  }
+  .hero--artist .hero__text {
+    left: 16px;
+    right: 16px;
+    bottom: 14px;
+  }
+  .hero--artist h1 {
+    font-size: 40px;
+  }
 }
 .actions {
   display: flex;

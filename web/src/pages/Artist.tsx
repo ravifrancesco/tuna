@@ -5,27 +5,28 @@ import { Play, Shuffle } from 'lucide-react';
 import { api } from '../api';
 import { AlbumCard, ArtistCard, Row, WorldAlbumCard, WorldArtistCard, playMix } from '../components/Cards';
 import { TrackList } from '../components/TrackList';
-import { Cover, Empty, Spinner } from '../components/ui';
+import { Empty, Spinner } from '../components/ui';
 import { t } from '../i18n';
 import { useLiked } from '../lib/actions';
 import { playTracks } from '../lib/player';
 import { coverUrl } from '../lib/session';
+import { useTint } from '../lib/tint';
 
 export function Artist() {
   const { id = '' } = useParams();
   const artist = useQuery({ queryKey: ['artist', id], queryFn: () => api.artist(id) });
   const [following, toggleFollow] = useLiked('artist', id, artist.data?.liked);
   const [allTop, setAllTop] = useState(false);
+  const tint = useTint(artist.data?.cover);
   if (artist.isLoading) return <Spinner />;
   const a = artist.data;
   if (!a) return <Empty>{t("Couldn't find this artist")}</Empty>;
-  const bg = coverUrl(a.cover, 600);
+  const photo = coverUrl(a.cover, 1200);
   return (
     <div className="page--flush">
-      <header className="hero hero--artist">
-        {bg && <div className="hero__bg" style={{ backgroundImage: `url("${bg}")` }} />}
-        <Cover cover={a.cover} size={600} round />
-        <div>
+      <header className="hero hero--artist" style={{ '--hero': tint } as React.CSSProperties}>
+        {photo && <div className="hero__photo" style={{ backgroundImage: `url("${photo}")` }} />}
+        <div className="hero__text">
           <div className="hero__kind">{t('Artist')}</div>
           <h1>{a.name}</h1>
         </div>

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.10 (2026-11-29)
+
+**Changed**
+- **Artist pages open on the artist's picture**, across the top of the page, with their name on the
+  left over its foot (instead of a small round picture).
+
+To update: the server (pull the new image). The apps need nothing new.
+
 ## 0.5.9 (2026-11-28)
 
 **New**
