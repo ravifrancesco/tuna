@@ -17,21 +17,21 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.5.14",
+          "version": "0.5.15",
           "buildVersion": "1",
           "date": "2026-11-29",
-          "localizedDescription": "Changed\n- Home opens at once, even after the server restarts: each person's Home is kept on the server and built again in the background, once it's a minute old or straight after a play, a like or a playlist change. The page picks up the newer one by itself.\n- ListenBrainz's suggestions are asked for once a day and kept on disk, like Not played yet; Liked songs are counted without fetching them all each time.\n\nTo update: the server (pull the new image).",
-          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.14/Tuna-ios.ipa",
-          "size": 4718614,
-          "sha256": "58b969558258766c5129cd78b5ef25ba5af33c399146cfbe526200d79c3685b9",
+          "localizedDescription": "Fixed\n- Away from home, the tunnel comes back after Tuna's been out of sight a few minutes: it's given time to reach the server again before being started afresh, and the two checks (coming back, and the network changing) no longer stop each other's tunnel, which left Tuna without one for a minute or more.\n- A tunnel that's up isn't switched off because one check failed (the network changing while music plays out of sight, say): it's checked again, started afresh once, and only then stopped. Started afresh, it keeps its address.\n\nChanged\n- The log's request lines: with LOG_LEVEL=debug, one line for each request, with what was asked, the answer and how long it took (GET /api/home 200 (84 ms)), in place of Fastify's.\n\nTo update: the server (pull the new image) and the iPhone and Android apps.",
+          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.15/Tuna-ios.ipa",
+          "size": 4722180,
+          "sha256": "e4e0e91c51ec13d7ee4761215eab0d65c812bfec480294696c83054478e8ed16",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.5.14",
+      "version": "0.5.15",
       "versionDate": "2026-11-29",
-      "versionDescription": "Changed\n- Home opens at once, even after the server restarts: each person's Home is kept on the server and built again in the background, once it's a minute old or straight after a play, a like or a playlist change. The page picks up the newer one by itself.\n- ListenBrainz's suggestions are asked for once a day and kept on disk, like Not played yet; Liked songs are counted without fetching them all each time.\n\nTo update: the server (pull the new image).",
-      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.14/Tuna-ios.ipa",
-      "size": 4718614,
+      "versionDescription": "Fixed\n- Away from home, the tunnel comes back after Tuna's been out of sight a few minutes: it's given time to reach the server again before being started afresh, and the two checks (coming back, and the network changing) no longer stop each other's tunnel, which left Tuna without one for a minute or more.\n- A tunnel that's up isn't switched off because one check failed (the network changing while music plays out of sight, say): it's checked again, started afresh once, and only then stopped. Started afresh, it keeps its address.\n\nChanged\n- The log's request lines: with LOG_LEVEL=debug, one line for each request, with what was asked, the answer and how long it took (GET /api/home 200 (84 ms)), in place of Fastify's.\n\nTo update: the server (pull the new image) and the iPhone and Android apps.",
+      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.15/Tuna-ios.ipa",
+      "size": 4722180,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
