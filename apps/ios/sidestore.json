@@ -17,21 +17,21 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.5.11",
+          "version": "0.5.12",
           "buildVersion": "1",
           "date": "2026-11-29",
-          "localizedDescription": "Changed\n- Album pages show no picture beside the songs, the ones not here yet included: the number, then the title, all lined up.\n\nTo update: the server (pull the new image). The apps need nothing new.",
-          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.11/Tuna-ios.ipa",
-          "size": 4711100,
-          "sha256": "a28488a30ff1b9c07f5343ca6a8a28ed3097201e019c7a53cc3906fabf2bff72",
+          "localizedDescription": "Changed\n- An artist's popular songs are their most played everywhere (Last.fm), in its order: the ones here play, the others show among them, greyed, with Get.\n\nNew\n- The iPhone and Android apps tell Tuna's log what their tunnel did away from home: out of sight, back after how long, woken where it was or started afresh, and how long that took. Debug lines: they're written with LOG_LEVEL=debug (search the log for \"apps\").\n\nTo update: the server (pull the new image) and the iPhone and Android apps.",
+          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.12/Tuna-ios.ipa",
+          "size": 4715723,
+          "sha256": "3265cfdbcd71653fd4badf9101ecec15459a47a8cbbe0249b5c8cff3cc5bdc66",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.5.11",
+      "version": "0.5.12",
       "versionDate": "2026-11-29",
-      "versionDescription": "Changed\n- Album pages show no picture beside the songs, the ones not here yet included: the number, then the title, all lined up.\n\nTo update: the server (pull the new image). The apps need nothing new.",
-      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.11/Tuna-ios.ipa",
-      "size": 4711100,
+      "versionDescription": "Changed\n- An artist's popular songs are their most played everywhere (Last.fm), in its order: the ones here play, the others show among them, greyed, with Get.\n\nNew\n- The iPhone and Android apps tell Tuna's log what their tunnel did away from home: out of sight, back after how long, woken where it was or started afresh, and how long that took. Debug lines: they're written with LOG_LEVEL=debug (search the log for \"apps\").\n\nTo update: the server (pull the new image) and the iPhone and Android apps.",
+      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.12/Tuna-ios.ipa",
+      "size": 4715723,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
