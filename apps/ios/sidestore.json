@@ -17,20 +17,20 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.5.13",
+          "version": "0.5.14",
           "buildVersion": "1",
           "date": "2026-11-29",
-          "localizedDescription": "Changed\n- Faster over mobile data: the server's answers are packed small (a big Liked songs to about a tenth); an artist's page matches its popular songs among the artist's own and keeps what MusicBrainz and Last.fm say for a day; an album page whose songs the server knows comes in one answer, not two.\n- Away from home on mobile data, straight through the tunnel: an address that only works at home isn't tried first (that waited a few seconds).\n- Albums on phones show their songs' numbers, so the names aren't at the edge.\n- Top songs' picture: the gold fish clear of the ones circling it.\n\nTo update: the server (pull the new image) and the iPhone and Android apps.",
-          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.13/Tuna-ios.ipa",
+          "localizedDescription": "Changed\n- Home opens at once, even after the server restarts: each person's Home is kept on the server and built again in the background, once it's a minute old or straight after a play, a like or a playlist change. The page picks up the newer one by itself.\n- ListenBrainz's suggestions are asked for once a day and kept on disk, like Not played yet; Liked songs are counted without fetching them all each time.\n\nTo update: the server (pull the new image).",
+          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.14/Tuna-ios.ipa",
           "size": 4718614,
-          "sha256": "e5d6a2d29fd33be0c9d8b1c676d500d2f5c3cd5406f4f001bb3b4e6b73412a28",
+          "sha256": "58b969558258766c5129cd78b5ef25ba5af33c399146cfbe526200d79c3685b9",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.5.13",
+      "version": "0.5.14",
       "versionDate": "2026-11-29",
-      "versionDescription": "Changed\n- Faster over mobile data: the server's answers are packed small (a big Liked songs to about a tenth); an artist's page matches its popular songs among the artist's own and keeps what MusicBrainz and Last.fm say for a day; an album page whose songs the server knows comes in one answer, not two.\n- Away from home on mobile data, straight through the tunnel: an address that only works at home isn't tried first (that waited a few seconds).\n- Albums on phones show their songs' numbers, so the names aren't at the edge.\n- Top songs' picture: the gold fish clear of the ones circling it.\n\nTo update: the server (pull the new image) and the iPhone and Android apps.",
-      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.13/Tuna-ios.ipa",
+      "versionDescription": "Changed\n- Home opens at once, even after the server restarts: each person's Home is kept on the server and built again in the background, once it's a minute old or straight after a play, a like or a playlist change. The page picks up the newer one by itself.\n- ListenBrainz's suggestions are asked for once a day and kept on disk, like Not played yet; Liked songs are counted without fetching them all each time.\n\nTo update: the server (pull the new image).",
+      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.14/Tuna-ios.ipa",
       "size": 4718614,
       "appPermissions": {
         "entitlements": [],
