@@ -133,9 +133,10 @@ final class Server {
 
     /**
      * Directly when it can, else, away, through the tunnel when there is one, started here
-     * (`connecting` first). A tunnel that isn't needed (or doesn't get through) stops. Off the main thread.
+     * (`connecting` first). A tunnel that isn't needed (or doesn't get through) stops. Off the main
+     * thread, one at a time (the network changing, Tuna coming back and the player all ask).
      */
-    static Route route(String server, Tunnel tunnel, Runnable connecting) {
+    static synchronized Route route(String server, Tunnel tunnel, Runnable connecting) {
         // An address that only works at home, off Wi-Fi: no use trying it (that waited seconds on mobile data).
         if (tunnel.onlyAway(server)) {
             tunnel.note("on mobile data: straight through the tunnel");
@@ -145,7 +146,25 @@ final class Server {
         }
         if (!tunnel.configured()) return Route.NONE;
         connecting.run();
+        boolean wasUp = tunnel.running();
         if (tunnel.start(server) && reachable(server)) return Route.AWAY;
+        if (tunnel.running()) {
+            // A check that fails (the network changing under it, say) is tried again, then, if it was
+            // already up, the tunnel's started afresh once (on the same port); only then stopped.
+            tunnel.note("away: the tunnel doesn't get through: again in 2 s");
+            try {
+                Thread.sleep(2000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            if (reachable(server)) return Route.AWAY;
+            if (wasUp) {
+                tunnel.note("away: still not: the tunnel started afresh");
+                tunnel.stop();
+                if (tunnel.start(server) && reachable(server)) return Route.AWAY;
+            }
+            tunnel.note("away: the tunnel doesn't get through: stopped");
+        }
         tunnel.stop();
         return Route.NONE;
     }

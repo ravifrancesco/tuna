@@ -129,7 +129,8 @@ final class Tunnel {
     }
 
     /// The answer being worked out: asked again meanwhile (the network watcher reports as soon as it
-    /// starts, as Tuna opens), the same answer, not a second tunnel stopping the first.
+    /// starts, as Tuna opens), the same answer, not a second tunnel stopping the first. Waking from
+    /// sleep takes its turn here too: one check of the tunnel at a time.
     private var routing: Task<Route, Never>?
 
     /// How the server answers: directly (at home), else, away, through the tunnel when there is one,
@@ -169,20 +170,42 @@ final class Tunnel {
         guard configured else { return .none }
         connecting()
         let started = Date()
+        let wasUp = active
         guard await start() else {
             note("away: the tunnel couldn't start (\(problem ?? "?"))")
             apply()
             return .none
         }
-        if await reachableThroughTunnel(server) {
-            note("away: through the tunnel on port \(port ?? 0) (\(Self.took(started)))")
-            apply()
-            return .away
+        return await checkUp(server, since: started, afresh: wasUp)
+    }
+
+    /// The tunnel that's up, checked. A check that fails (the network changing under it, say) is
+    /// tried again, then, if it was already up, the tunnel's started afresh once; only then stopped.
+    private func checkUp(_ server: URL, since started: Date, afresh: Bool) async -> Route {
+        if await reachableThroughTunnel(server) { return through(since: started) }
+        note("away: the tunnel doesn't get through (\(Self.took(started))): again in 2 s")
+        try? await Task.sleep(for: .seconds(2))
+        if await reachableThroughTunnel(server) { return through(since: started) }
+        if afresh {
+            note("away: still not: the tunnel started afresh")
+            stop()
+            guard await start() else {
+                note("away: the tunnel couldn't start (\(problem ?? "?"))")
+                apply()
+                return .none
+            }
+            if await reachableThroughTunnel(server) { return through(since: started) }
         }
         note("away: the tunnel doesn't get through (\(Self.took(started))): stopped")
         stop()
         apply()
         return .none
+    }
+
+    private func through(since started: Date) -> Route {
+        note("away: through the tunnel on port \(port ?? 0) (\(Self.took(started)))")
+        apply()
+        return .away
     }
 
     /// What happened to the tunnel lately, for Tuna's log: the page takes them (`tunnel.log`).
@@ -201,8 +224,9 @@ final class Tunnel {
     private static func took(_ since: Date) -> String { "\(Int(Date().timeIntervalSince(since) * 1000)) ms" }
 
     /// Back from the background: iOS may have closed the tunnel's connections while Tuna was
-    /// asleep. They're made again where they were (the same port, so nothing reloads); only if it
-    /// still doesn't get through is it started afresh.
+    /// asleep. They're made again where they were (the same port, so nothing reloads), then checked
+    /// (after a few minutes asleep, WireGuard takes a few seconds to greet the server again); only if
+    /// it still doesn't get through is it started afresh.
     func wake() async {
         endGrace()
         defer { onNotes?() }
@@ -215,14 +239,25 @@ final class Tunnel {
         let started = Date()
         let woke = await Task.detached { NetfishTunnelWake() != 0 }.value
         note(woke ? "tunnel: connections made again on port \(port ?? 0) (\(Self.took(started)))" : "tunnel: couldn't wake it")
-        if woke, await reachableThroughTunnel(server, timeout: 3) {
-            note("tunnel: gets through again (\(Self.took(started)))")
+        // A check already under way (the network watcher, as Tuna comes back) answers for both.
+        if let routing {
+            _ = await routing.value
             return
         }
-        note("tunnel: doesn't get through after waking: started afresh")
-        stop()
-        let route = await route(server)
-        note("tunnel: started afresh, \(route) (\(Self.took(started)))")
+        let task = Task { () -> Route in
+            if !woke {
+                stop()
+                guard await start() else {
+                    note("tunnel: couldn't start it again (\(problem ?? "?"))")
+                    apply()
+                    return .none
+                }
+            }
+            return await checkUp(server, since: started, afresh: woke)
+        }
+        routing = task
+        _ = await task.value
+        routing = nil
     }
 
     /// Out of sight with the tunnel up: the half minute or so iOS gives an app to finish, so a

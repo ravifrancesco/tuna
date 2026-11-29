@@ -15,12 +15,18 @@ const gzip = promisify(zlib.gzip);
 export async function buildApp() {
   const app = Fastify({
     logger: { level: config.logLevel, stream: fastifyLogStream },
-    logController: new LogController({ disableRequestLogging: config.logLevel !== 'debug' }),
+    // Fastify's own lines say nothing a person can use: requests get Tuna's own line (below).
+    logController: new LogController({ disableRequestLogging: true }),
     trustProxy: config.trustProxy,
     bodyLimit: 1024 * 1024,
   });
 
   await app.register(cookie);
+
+  // With LOG_LEVEL=debug, a line for each request: what was asked (never what's after the "?", where
+  // keys go), the answer and how long it took.
+  if (config.logLevel === 'debug')
+    app.addHook('onResponse', async (req, reply) => log.debug('requests', `${req.method} ${req.url.split('?')[0]} ${reply.statusCode} (${Math.round(reply.elapsedTime)} ms)`));
 
   // Everything a request produces for people comes out in its language (see lib/i18n).
   app.addHook('onRequest', (req, _reply, done) => {

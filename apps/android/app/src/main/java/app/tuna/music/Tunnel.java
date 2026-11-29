@@ -174,7 +174,8 @@ final class Tunnel {
     /** Up (or already up) for this server: true once its proxy listens. Off the main thread. */
     synchronized boolean start(String server) {
         if (active && process != null && alive(process)) return true;
-        int was = active ? port : 0;
+        // The port it had last time, when it's free: the page's proxy and the player's addresses stay as they were.
+        int was = port;
         stop();
         String config = prefs.getString(KEY, null);
         if (config == null) return false;

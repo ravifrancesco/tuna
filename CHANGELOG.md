@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.15 (2026-11-29)
+
+**Fixed**
+- **Away from home, the tunnel comes back after Tuna's been out of sight a few minutes:** it's given
+  time to reach the server again before being started afresh, and the two checks (coming back, and
+  the network changing) no longer stop each other's tunnel, which left Tuna without one for a
+  minute or more.
+- **A tunnel that's up isn't switched off because one check failed** (the network changing while
+  music plays out of sight, say): it's checked again, started afresh once, and only then stopped.
+  Started afresh, it keeps its address.
+
+**Changed**
+- **The log's request lines:** with `LOG_LEVEL=debug`, one line for each request, with what was
+  asked, the answer and how long it took (`GET /api/home 200 (84 ms)`), in place of Fastify's.
+
+To update: the server (pull the new image) and the iPhone and Android apps.
+
 ## 0.5.14 (2026-11-29)
 
 **Changed**
