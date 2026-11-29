@@ -17,21 +17,21 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.5.10",
+          "version": "0.5.11",
           "buildVersion": "1",
           "date": "2026-11-29",
-          "localizedDescription": "Changed\n- Artist pages open on the artist's picture, across the top of the page, with their name on the left over its foot (instead of a small round picture).\n\nTo update: the server (pull the new image). The apps need nothing new.",
-          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.10/Tuna-ios.ipa",
-          "size": 4711087,
-          "sha256": "8089dcfd9c2f381773ff2cf8da481fee572947721944b7110e44ded405fb6e4d",
+          "localizedDescription": "Changed\n- Album pages show no picture beside the songs, the ones not here yet included: the number, then the title, all lined up.\n\nTo update: the server (pull the new image). The apps need nothing new.",
+          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.11/Tuna-ios.ipa",
+          "size": 4711100,
+          "sha256": "a28488a30ff1b9c07f5343ca6a8a28ed3097201e019c7a53cc3906fabf2bff72",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.5.10",
+      "version": "0.5.11",
       "versionDate": "2026-11-29",
-      "versionDescription": "Changed\n- Artist pages open on the artist's picture, across the top of the page, with their name on the left over its foot (instead of a small round picture).\n\nTo update: the server (pull the new image). The apps need nothing new.",
-      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.10/Tuna-ios.ipa",
-      "size": 4711087,
+      "versionDescription": "Changed\n- Album pages show no picture beside the songs, the ones not here yet included: the number, then the title, all lined up.\n\nTo update: the server (pull the new image). The apps need nothing new.",
+      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.11/Tuna-ios.ipa",
+      "size": 4711100,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
