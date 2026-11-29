@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.11 (2026-11-29)
+
+**Changed**
+- **Album pages show no picture beside the songs**, the ones not here yet included: the number,
+  then the title, all lined up.
+
+To update: the server (pull the new image). The apps need nothing new.
+
 ## 0.5.10 (2026-11-29)
 
 **Changed**

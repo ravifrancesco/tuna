@@ -45,7 +45,7 @@ export function TrackList({
   for (const w of waiting) after.set(w.after, [...(after.get(w.after) ?? []), w]);
   const rows: React.ReactNode[] = [];
   let n = 0;
-  const later = (i: number) => after.get(i)?.forEach((w, j) => rows.push(<WaitingRow key={`w${i}-${j}`} song={w} n={numbers && w.track ? w.track : ++n} showAlbum={!compact} />));
+  const later = (i: number) => after.get(i)?.forEach((w, j) => rows.push(<WaitingRow key={`w${i}-${j}`} song={w} n={numbers && w.track ? w.track : ++n} showCover={!numbers} showAlbum={!compact} />));
   later(-1);
   tracks.forEach((tr, i) => {
     n++;
@@ -108,14 +108,14 @@ function useNearby(box: React.RefObject<HTMLDivElement | null>, count: number): 
 }
 
 /** A song that isn't in the library yet: where it belongs, not playable, with Get for just it. */
-const WaitingRow = memo(function WaitingRow({ song, n, showAlbum }: { song: WaitingSong; n: number; showAlbum: boolean }) {
+const WaitingRow = memo(function WaitingRow({ song, n, showCover, showAlbum }: { song: WaitingSong; n: number; showCover: boolean; showAlbum: boolean }) {
   return (
     <div className="track track--waiting" role="listitem" aria-disabled data-added={song.added}>
       <div className="track__n">
         <span>{n}</span>
       </div>
       <div className="track__main">
-        <div className="cover" />
+        {showCover && <div className="cover" />}
         <div className="track__text">
           <span className="track__title">{song.title}</span>
           <span className="track__artist">{song.artist}</span>
