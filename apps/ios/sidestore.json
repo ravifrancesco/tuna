@@ -17,21 +17,21 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.5.19",
+          "version": "0.5.20",
           "buildVersion": "1",
           "date": "2026-11-30",
-          "localizedDescription": "New\n- Without the server, a full player: on the apps' own Downloads page, the player bar opens the player as Tuna has it: the cover in its colour, a progress bar to drag, shuffle, repeat and what's next.\n\nChanged\n- Phones: the speaker button opens the phone's own list (AirPods, the car, AirPlay; Chromecasts on Android) straight away. Your other devices with Tuna open are in the player's menu, under \"Play on another device\".\n\nTo update: the server (pull the new image) and every app.",
-          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.19/Tuna-ios.ipa",
-          "size": 4727610,
-          "sha256": "6d5b06ba22fff16b4bccf28bda7bd3e40f6d36ecf1d4d62db7e11af1c842f9c7",
+          "localizedDescription": "New\n- Pick up where you left off, on any device: the server keeps what you played last and where in the song (through restarts). Tuna opening or coming back to the front, with nothing playing, has it ready there, paused; press play to carry on. Music playing where you are is never replaced, and a song playing on another of your devices shows as before.\n\nTo update: the server (pull the new image).",
+          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.20/Tuna-ios.ipa",
+          "size": 4727613,
+          "sha256": "1086d4419397a1a6ef937c3bc87ef72cb230143444fbe095a3e6dfcac433ec2a",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.5.19",
+      "version": "0.5.20",
       "versionDate": "2026-11-30",
-      "versionDescription": "New\n- Without the server, a full player: on the apps' own Downloads page, the player bar opens the player as Tuna has it: the cover in its colour, a progress bar to drag, shuffle, repeat and what's next.\n\nChanged\n- Phones: the speaker button opens the phone's own list (AirPods, the car, AirPlay; Chromecasts on Android) straight away. Your other devices with Tuna open are in the player's menu, under \"Play on another device\".\n\nTo update: the server (pull the new image) and every app.",
-      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.19/Tuna-ios.ipa",
-      "size": 4727610,
+      "versionDescription": "New\n- Pick up where you left off, on any device: the server keeps what you played last and where in the song (through restarts). Tuna opening or coming back to the front, with nothing playing, has it ready there, paused; press play to carry on. Music playing where you are is never replaced, and a song playing on another of your devices shows as before.\n\nTo update: the server (pull the new image).",
+      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.20/Tuna-ios.ipa",
+      "size": 4727613,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
