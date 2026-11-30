@@ -17,21 +17,21 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.5.16",
+          "version": "0.5.17",
           "buildVersion": "1",
           "date": "2026-11-30",
-          "localizedDescription": "New\n- Share a song: in its menu (and the player's). The link is the song's song.link page, which opens it in whatever the other person uses (Spotify, Apple Music, YouTube…), found through Deezer when you press Share; a song Deezer doesn't have gets a YouTube search. Phones open their share sheet; computers copy it.\n\nFixed\n- Fresh catch reaches its number: a song that can't be found makes way for another, and the ones still on their way show in the list, greyed, until they're here.\n- Play together's link shares and copies in the apps too.\n\nTo update: the server (pull the new image) and every app.",
-          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.16/Tuna-ios.ipa",
-          "size": 4724386,
-          "sha256": "737db6ca55930c01e4e64f2528003baa7364c0b2b1d91cefa24623336bffe457",
+          "localizedDescription": "Changed\n- A song's menu is shorter: like, download and share sit as icons at the top, and Change cover and Wrong song are behind one \"Fix…\" row. In the player, the song playing has no Play next or Add to queue, nor Go to album and Go to artist (its title and artist lead there).\n\nTo update: the server (pull the new image).",
+          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.17/Tuna-ios.ipa",
+          "size": 4724388,
+          "sha256": "4644891c56f01912bc0fd8ecabf87c05ef751957a25f7fd688793caa698c12e1",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.5.16",
+      "version": "0.5.17",
       "versionDate": "2026-11-30",
-      "versionDescription": "New\n- Share a song: in its menu (and the player's). The link is the song's song.link page, which opens it in whatever the other person uses (Spotify, Apple Music, YouTube…), found through Deezer when you press Share; a song Deezer doesn't have gets a YouTube search. Phones open their share sheet; computers copy it.\n\nFixed\n- Fresh catch reaches its number: a song that can't be found makes way for another, and the ones still on their way show in the list, greyed, until they're here.\n- Play together's link shares and copies in the apps too.\n\nTo update: the server (pull the new image) and every app.",
-      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.16/Tuna-ios.ipa",
-      "size": 4724386,
+      "versionDescription": "Changed\n- A song's menu is shorter: like, download and share sit as icons at the top, and Change cover and Wrong song are behind one \"Fix…\" row. In the player, the song playing has no Play next or Add to queue, nor Go to album and Go to artist (its title and artist lead there).\n\nTo update: the server (pull the new image).",
+      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.17/Tuna-ios.ipa",
+      "size": 4724388,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
