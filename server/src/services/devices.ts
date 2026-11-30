@@ -1,6 +1,10 @@
+import fs from 'node:fs';
 import type { ServerResponse } from 'node:http';
-import type { Device, DeviceCommand, DevicesEvent, Track } from '@tuna/shared';
+import path from 'node:path';
+import type { Device, DeviceCommand, DevicesEvent, LastPlayed, Track } from '@tuna/shared';
+import { config } from '../config';
 import { ping, send } from '../lib/sse';
+import { writeJson } from '../lib/storage';
 import type { Session } from '../sessions';
 
 /**
@@ -54,12 +58,48 @@ export function openDevice(s: Session, id: string, name: string, kind: Device['k
   });
 }
 
+// ---- Where each person left off ----------------------------------------------------------------------
+// What played last, on any device, kept on disk: a device opening later (or after the server's
+// restarted) picks it up where it was.
+
+const LAST = () => path.join(config.dataDir, 'last-played.json');
+let lasts: Record<string, LastPlayed> | undefined;
+const loadLasts = () => {
+  if (!lasts) {
+    try {
+      lasts = JSON.parse(fs.readFileSync(LAST(), 'utf8')) as Record<string, LastPlayed>;
+    } catch {
+      lasts = {};
+    }
+  }
+  return lasts;
+};
+let lastTimer: NodeJS.Timeout | undefined;
+const saveLasts = () =>
+  void (lastTimer ??= setTimeout(() => {
+    lastTimer = undefined;
+    try {
+      writeJson(LAST(), loadLasts());
+    } catch {
+      /* next time */
+    }
+  }, 3000));
+
+export const lastPlayed = (username: string): LastPlayed | null => loadLasts()[username] ?? null;
+
 /** What a device is playing now (`queue` only when it changed). */
 export function report(s: Session, id: string, state: { playing: boolean; index: number; position: number; queue?: Track[]; source?: unknown }) {
   const devices = mine(s.username);
   const d = devices.get(id);
   if (!d) return;
+  const wasPlaying = d.playing;
   if (state.queue) d.queue = state.queue;
+  // Playing, or just stopped (where it paused): where this person left off. Opening Tuna with the
+  // last queue isn't.
+  if ((state.playing || wasPlaying) && d.queue.length && state.index >= 0) {
+    loadLasts()[s.username] = { queue: d.queue.slice(0, 500), index: state.index, position: state.position, source: state.source, at: Date.now(), device: id };
+    saveLasts();
+  }
   // Playing now, or until now: when it last played (opening Tuna somewhere isn't playing there).
   const played = state.playing || d.playing ? Date.now() : d.played;
   Object.assign(d, { playing: state.playing, index: state.index, position: state.position, at: Date.now(), played, source: state.source, track: d.queue[state.index] });

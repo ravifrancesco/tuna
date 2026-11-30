@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.20 (2026-11-30)
+
+**New**
+- **Pick up where you left off, on any device:** the server keeps what you played last and where
+  in the song (through restarts). Tuna opening or coming back to the front, with nothing playing,
+  has it ready there, paused; press play to carry on. Music playing where you are is never
+  replaced, and a song playing on another of your devices shows as before.
+
+To update: the server (pull the new image).
+
 ## 0.5.19 (2026-11-30)
 
 **New**

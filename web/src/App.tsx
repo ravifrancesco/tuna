@@ -41,7 +41,7 @@ import { Settings } from "./pages/Settings";
 import { Setup } from "./pages/Setup";
 import { WorldArtist } from "./pages/WorldArtist";
 import { WorldAlbum } from "./pages/WorldAlbum";
-import { startDevices } from "./lib/devices";
+import { pickUp, startDevices } from "./lib/devices";
 import { useNextReady } from "./lib/ahead";
 
 function ScrollTop() {
@@ -151,7 +151,7 @@ export function App() {
     return onEvent((name) => name === 'tunnelLog' && void pass());
   }, [me?.username]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (me) void restore();
+    if (me) void restore().then(pickUp);
     else qc.clear();
   }, [me, qc]);
   useEffect(() => {

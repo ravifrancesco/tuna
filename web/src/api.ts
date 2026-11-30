@@ -1,4 +1,4 @@
-import type { Album, AlbumDetail, AlbumWhole, Artist, ArtistDetail, Connections, DeviceCommand, GetItem, GetState, Home, Listen, ListeningStats, Lyrics, Me, MissedAlbum, Mix, Person, Playlist, PlaylistDetail, Prefs, SearchResult, ServerInfo, SoulseekFiles, SpotifyImport, StatsPeriod, Stocking, TogetherControl, TogetherRoom, TogetherSummary, Track, WaitingSong, WorldAlbum, WorldAlbumDetail, WorldArtistDetail, YearInReview, StorageInfo } from '@tuna/shared';
+import type { Album, AlbumDetail, AlbumWhole, Artist, ArtistDetail, Connections, DeviceCommand, GetItem, GetState, Home, LastPlayed, Listen, ListeningStats, Lyrics, Me, MissedAlbum, Mix, Person, Playlist, PlaylistDetail, Prefs, SearchResult, ServerInfo, SoulseekFiles, SpotifyImport, StatsPeriod, Stocking, TogetherControl, TogetherRoom, TogetherSummary, Track, WaitingSong, WorldAlbum, WorldAlbumDetail, WorldArtistDetail, YearInReview, StorageInfo } from '@tuna/shared';
 import { language } from './i18n';
 import { app } from './lib/native';
 
@@ -210,6 +210,7 @@ export const api = {
   stillToAsk: () => call<{ count: number; mine: number; albums?: number; songs?: number }>('GET', '/get/waiting'),
   stopAsking: () => call<{ stopped: number }>('POST', '/get/stop'),
   /** This account's devices (as Spotify Connect): what this one plays, commands to another, handing the music on. */
+  lastPlayed: () => call<LastPlayed | null>('GET', '/me/last'),
   devices: {
     state: (body: { device: string; playing: boolean; index: number; position: number; queue?: Track[]; source?: unknown }) => call<{ ok: boolean }>('POST', '/devices/state', body),
     command: (to: string, command: DeviceCommand) => call<{ ok: boolean }>('POST', '/devices/command', { to, command }),

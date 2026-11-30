@@ -363,6 +363,7 @@ export async function apiRoutes(app: FastifyInstance) {
     const kind = (['phone', 'tablet', 'computer', 'tv', 'browser'] as const).find((k) => k === req.query.kind) ?? 'browser';
     devices.openDevice(s, id, String(req.query.name ?? '').slice(0, 40) || 'Tuna', kind, openLine(reply));
   });
+  app.get('/me/last', async (req) => devices.lastPlayed(requireUser(req).username));
   app.post<{ Body: { device?: string; playing?: boolean; index?: number; position?: number; queue?: Track[]; source?: unknown } }>('/devices/state', async (req) => {
     const b = req.body ?? {};
     if (b.device) devices.report(requireUser(req), b.device, { playing: Boolean(b.playing), index: Number(b.index ?? -1), position: Number(b.position ?? 0), queue: b.queue, source: b.source });

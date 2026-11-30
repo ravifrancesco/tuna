@@ -126,10 +126,33 @@ export function startDevices() {
     }, 300);
   });
   window.setInterval(() => getPlayer().playing && report(), 15_000);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void pickUp());
 }
 
 /** The music moves to a device (this one, or another). */
 export const playOn = (id: string) => api.devices.transfer(id);
+
+// ---- Where you left off ------------------------------------------------------------------------------
+
+let seenLast = 0;
+/**
+ * What played last on another device (closed now, or paused): picked up here, paused where it was,
+ * as Tuna opens or comes back to the front. Never over music playing here, nor while another
+ * device plays (that one shows).
+ */
+export async function pickUp() {
+  if (getPlayer().playing) return;
+  const last = await api.lastPlayed().catch(() => null);
+  if (!last || last.at <= seenLast || !last.queue.length) return;
+  seenLast = last.at;
+  if (last.device === deviceId || getPlayer().playing || devices.some((d) => d.playing)) return;
+  const here = getPlayer();
+  if (here.queue[here.index]?.id === last.queue[last.index]?.id && here.queue.length === last.queue.length) {
+    if (Math.abs(here.time - last.position) > 2) seek(last.position);
+    return;
+  }
+  follow(last.queue, last.index, last.position, false, last.source as Source);
+}
 /** Play, pause or skip on the device that's playing. */
 export const control = (id: string, command: DeviceCommand) => api.devices.command(id, command);
 

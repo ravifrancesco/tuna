@@ -1,6 +1,6 @@
 {
   "name": "@tuna/server",
-  "version": "0.5.19",
+  "version": "0.5.20",
   "private": true,
   "scripts": {
     "dev": "tsx watch --clear-screen=false src/index.ts",

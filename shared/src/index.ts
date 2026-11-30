@@ -501,6 +501,19 @@ export interface NativeDownload {
   localCover?: string;
 }
 
+/** Where someone left off, on whichever device played last: picked up where Tuna opens next. */
+export interface LastPlayed {
+  queue: Track[];
+  index: number;
+  /** Seconds into the song, when the server last heard. */
+  position: number;
+  source?: unknown;
+  /** When it last played (ms since 1970, the server's clock). */
+  at: number;
+  /** The device it played on. */
+  device: string;
+}
+
 /** One of someone's devices with Tuna open, as the others see it. */
 export interface Device {
   id: string;
