@@ -155,7 +155,7 @@ export function NowPlaying({ tab: firstTab, onClose }: { tab?: 'lyrics' | 'queue
             showMenu(
               e,
               <>
-                <TrackMenu track={track} />
+                <TrackMenu track={track} playing />
                 {/* Play together, the sleep timer and the equalizer: this device's own. */}
                 {!remote && (
                   <>

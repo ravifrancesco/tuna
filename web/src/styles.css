@@ -2419,6 +2419,37 @@ button.song-get:hover {
   width: 40px;
   height: 40px;
 }
+/* Like, download and share: icons in a row. */
+.menu__icons {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  margin: 4px 0;
+  padding: 4px 0;
+}
+.menu .menu__icons button {
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 4px;
+  font-size: 12px;
+  text-align: center;
+}
+.menu .menu__icons button.is-on {
+  color: var(--accent-light);
+}
+.menu__more {
+  margin-left: auto;
+  opacity: 0.6;
+  transition: transform 0.15s;
+}
+.menu button.is-open .menu__more {
+  transform: rotate(90deg);
+}
+.menu .menu__sub button {
+  padding-left: 42px;
+}
 @media (max-width: 899px) {
   .menu {
     left: 0 !important;

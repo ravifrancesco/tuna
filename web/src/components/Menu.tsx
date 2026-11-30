@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CircleArrowDown, Disc3, Flag, Heart, ImageUp, ListEnd, ListPlus, ListStart, Mic2, Plus, Radio, Share2, Trash2, X } from 'lucide-react';
+import { ChevronRight, CircleArrowDown, CircleCheck, Disc3, Flag, Heart, ImageUp, ListEnd, ListPlus, ListStart, Mic2, Plus, Radio, Share2, Trash2, Wrench, X } from 'lucide-react';
 import type { Track } from '@tuna/shared';
 import { api, ApiError } from '../api';
 import { chooseSquarePicture } from '../lib/pictures';
@@ -59,6 +59,23 @@ export function MenuHost() {
         {menu.content}
       </div>
     </div>
+  );
+}
+
+/** One of the icons in a row at the top of a song's menu (like, download, share). */
+function IconItem({ icon, label, on, onClick }: { icon: ReactNode; label: string; on?: boolean; onClick: () => void }) {
+  return (
+    <button
+      role="menuitem"
+      className={on ? 'is-on' : undefined}
+      onClick={() => {
+        closeMenu();
+        onClick();
+      }}
+    >
+      {icon}
+      <span>{label}</span>
+    </button>
   );
 }
 
@@ -165,10 +182,16 @@ async function giveSongCover(track: Track, refresh: () => void) {
   }
 }
 
-export function TrackMenu({ track, onRemove, queueIndex }: { track: Track; onRemove?: () => void; queueIndex?: number }) {
+/**
+ * A song's menu. Like, download and share sit as icons at the top; the rarely needed fixes behind one
+ * row. For the song playing (the player's), only what makes sense there: its title and artist
+ * already lead to its album and artist.
+ */
+export function TrackMenu({ track, onRemove, queueIndex, playing }: { track: Track; onRemove?: () => void; queueIndex?: number; playing?: boolean }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [liked, toggleLike] = useLiked('track', track.id, track.liked);
+  const [fixing, setFixing] = useState(false);
   return (
     <>
       <div className="menu__head">
@@ -178,54 +201,68 @@ export function TrackMenu({ track, onRemove, queueIndex }: { track: Track; onRem
           <small className="muted">{track.artist}</small>
         </div>
       </div>
-      <hr />
-      <Item icon={<ListStart size={18} />} onClick={() => (playNext([track]), toast(t('Plays next')))}>
-        {t('Play next')}
-      </Item>
-      <Item icon={<ListEnd size={18} />} onClick={() => (addToQueue([track]), toast(t('Added to the queue')))}>
-        {t('Add to queue')}
-      </Item>
+      <div className="menu__icons">
+        <IconItem icon={<Heart size={22} fill={liked ? 'currentColor' : 'none'} />} label={liked ? t('Liked') : t('Like')} on={liked} onClick={toggleLike} />
+        {canDownload && <DownloadSong track={track} />}
+        <IconItem icon={<Share2 size={22} />} label={t('Share')} onClick={() => void shareSong(track)} />
+      </div>
+      {!playing && (
+        <>
+          <Item icon={<ListStart size={18} />} onClick={() => (playNext([track]), toast(t('Plays next')))}>
+            {t('Play next')}
+          </Item>
+          <Item icon={<ListEnd size={18} />} onClick={() => (addToQueue([track]), toast(t('Added to the queue')))}>
+            {t('Add to queue')}
+          </Item>
+        </>
+      )}
       <Item icon={<Radio size={18} />} onClick={() => void api.mix(`song:${track.id}`).then((tracks) => playTracks(tracks, 0, { kind: 'mix', id: `song:${track.id}`, title: t('{title} radio', { title: track.title }) }, { shuffle: false }))}>
         {t('Start radio')}
       </Item>
       <Item icon={<ListPlus size={18} />} onClick={() => pickPlaylist([track])}>
         {t('Add to playlist')}
       </Item>
-      {canDownload && <DownloadSong track={track} />}
-      <Item icon={<Heart size={18} fill={liked ? 'currentColor' : 'none'} />} onClick={toggleLike}>
-        {liked ? t('Remove from liked songs') : t('Add to liked songs')}
-      </Item>
-      <Item icon={<Share2 size={18} />} onClick={() => void shareSong(track)}>
-        {t('Share')}
-      </Item>
-      <Item icon={<ImageUp size={18} />} onClick={() => void giveSongCover(track, () => void qc.invalidateQueries())}>
-        {t('Change cover')}
-      </Item>
-      <Item
-        icon={<Flag size={18} />}
-        onClick={async () => {
-          if (!confirm(t('Get another copy of "{title}"?', { title: track.title }))) return;
-          try {
-            await api.wrongSong(track.id);
-            toast(t('Getting another copy'));
-            void qc.invalidateQueries({ queryKey: ['moving'] });
-          } catch (err) {
-            toast(err instanceof ApiError ? err.message : String(err));
-          }
-        }}
-      >
-        {t('Wrong song')}
-      </Item>
-      <hr />
-      {track.albumId && (
-        <Item icon={<Disc3 size={18} />} onClick={() => navigate(`/album/${track.albumId}`)}>
-          {t('Go to album')}
-        </Item>
+      <button role="menuitem" className={fixing ? 'is-open' : undefined} aria-expanded={fixing} onClick={() => setFixing(!fixing)}>
+        <Wrench size={18} />
+        {t('Fix…')}
+        <ChevronRight size={16} className="menu__more" />
+      </button>
+      {fixing && (
+        <div className="menu__sub">
+          <Item icon={<ImageUp size={18} />} onClick={() => void giveSongCover(track, () => void qc.invalidateQueries())}>
+            {t('Change cover')}
+          </Item>
+          <Item
+            icon={<Flag size={18} />}
+            onClick={async () => {
+              if (!confirm(t('Get another copy of "{title}"?', { title: track.title }))) return;
+              try {
+                await api.wrongSong(track.id);
+                toast(t('Getting another copy'));
+                void qc.invalidateQueries({ queryKey: ['moving'] });
+              } catch (err) {
+                toast(err instanceof ApiError ? err.message : String(err));
+              }
+            }}
+          >
+            {t('Wrong song')}
+          </Item>
+        </div>
       )}
-      {track.artistId && (
-        <Item icon={<Mic2 size={18} />} onClick={() => navigate(`/artist/${track.artistId}`)}>
-          {t('Go to artist')}
-        </Item>
+      {!playing && (track.albumId || track.artistId) && (
+        <>
+          <hr />
+          {track.albumId && (
+            <Item icon={<Disc3 size={18} />} onClick={() => navigate(`/album/${track.albumId}`)}>
+              {t('Go to album')}
+            </Item>
+          )}
+          {track.artistId && (
+            <Item icon={<Mic2 size={18} />} onClick={() => navigate(`/artist/${track.artistId}`)}>
+              {t('Go to artist')}
+            </Item>
+          )}
+        </>
       )}
       {onRemove && (
         <>
@@ -254,8 +291,11 @@ function DownloadSong({ track }: { track: Track }) {
   const here = useOnDevice(track.id);
   if (here && !d) return null;
   return (
-    <Item icon={<CircleArrowDown size={18} />} onClick={() => (d ? removeDownload(id) : download({ id, kind: 'song', title: track.title, subtitle: track.artist, cover: track.cover, tracks: [track] }))}>
-      {d ? t('Remove download') : t('Download')}
-    </Item>
+    <IconItem
+      icon={d ? <CircleCheck size={22} /> : <CircleArrowDown size={22} />}
+      label={d ? t('Downloaded') : t('Download')}
+      on={Boolean(d)}
+      onClick={() => (d ? confirm(t('Remove the download from this device?')) && removeDownload(id) : download({ id, kind: 'song', title: track.title, subtitle: track.artist, cover: track.cover, tracks: [track] }))}
+    />
   );
 }

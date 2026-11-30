@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.17 (2026-11-30)
+
+**Changed**
+- **A song's menu is shorter:** like, download and share sit as icons at the top, and Change cover
+  and Wrong song are behind one "Fix…" row. In the player, the song playing has no Play next or
+  Add to queue, nor Go to album and Go to artist (its title and artist lead there).
+
+To update: the server (pull the new image).
+
 ## 0.5.16 (2026-11-30)
 
 **New**
