@@ -17,21 +17,21 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.5.15",
+          "version": "0.5.16",
           "buildVersion": "1",
-          "date": "2026-11-29",
-          "localizedDescription": "Fixed\n- Away from home, the tunnel comes back after Tuna's been out of sight a few minutes: it's given time to reach the server again before being started afresh, and the two checks (coming back, and the network changing) no longer stop each other's tunnel, which left Tuna without one for a minute or more.\n- A tunnel that's up isn't switched off because one check failed (the network changing while music plays out of sight, say): it's checked again, started afresh once, and only then stopped. Started afresh, it keeps its address.\n\nChanged\n- The log's request lines: with LOG_LEVEL=debug, one line for each request, with what was asked, the answer and how long it took (GET /api/home 200 (84 ms)), in place of Fastify's.\n\nTo update: the server (pull the new image) and the iPhone and Android apps.",
-          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.15/Tuna-ios.ipa",
-          "size": 4722180,
-          "sha256": "e4e0e91c51ec13d7ee4761215eab0d65c812bfec480294696c83054478e8ed16",
+          "date": "2026-11-30",
+          "localizedDescription": "New\n- Share a song: in its menu (and the player's). The link is the song's song.link page, which opens it in whatever the other person uses (Spotify, Apple Music, YouTube…), found through Deezer when you press Share; a song Deezer doesn't have gets a YouTube search. Phones open their share sheet; computers copy it.\n\nFixed\n- Fresh catch reaches its number: a song that can't be found makes way for another, and the ones still on their way show in the list, greyed, until they're here.\n- Play together's link shares and copies in the apps too.\n\nTo update: the server (pull the new image) and every app.",
+          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.16/Tuna-ios.ipa",
+          "size": 4724386,
+          "sha256": "737db6ca55930c01e4e64f2528003baa7364c0b2b1d91cefa24623336bffe457",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.5.15",
-      "versionDate": "2026-11-29",
-      "versionDescription": "Fixed\n- Away from home, the tunnel comes back after Tuna's been out of sight a few minutes: it's given time to reach the server again before being started afresh, and the two checks (coming back, and the network changing) no longer stop each other's tunnel, which left Tuna without one for a minute or more.\n- A tunnel that's up isn't switched off because one check failed (the network changing while music plays out of sight, say): it's checked again, started afresh once, and only then stopped. Started afresh, it keeps its address.\n\nChanged\n- The log's request lines: with LOG_LEVEL=debug, one line for each request, with what was asked, the answer and how long it took (GET /api/home 200 (84 ms)), in place of Fastify's.\n\nTo update: the server (pull the new image) and the iPhone and Android apps.",
-      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.15/Tuna-ios.ipa",
-      "size": 4722180,
+      "version": "0.5.16",
+      "versionDate": "2026-11-30",
+      "versionDescription": "New\n- Share a song: in its menu (and the player's). The link is the song's song.link page, which opens it in whatever the other person uses (Spotify, Apple Music, YouTube…), found through Deezer when you press Share; a song Deezer doesn't have gets a YouTube search. Phones open their share sheet; computers copy it.\n\nFixed\n- Fresh catch reaches its number: a song that can't be found makes way for another, and the ones still on their way show in the list, greyed, until they're here.\n- Play together's link shares and copies in the apps too.\n\nTo update: the server (pull the new image) and every app.",
+      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.16/Tuna-ios.ipa",
+      "size": 4724386,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
