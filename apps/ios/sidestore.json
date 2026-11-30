@@ -17,21 +17,21 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.5.18",
+          "version": "0.5.19",
           "buildVersion": "1",
           "date": "2026-11-30",
-          "localizedDescription": "New\n- You can see what's downloaded: a small filled arrow before a downloaded song's artist (in lists and the player), and before the subtitle of an album, playlist or Liked songs that's on the device whole (in your library, on Home and in the sidebar).\n\nFixed\n- Storage in Settings shows for admins even when it can't load, with why (Lidarr not connected, or too slow) and Try again, instead of not showing at all.\n\nTo update: the server (pull the new image).",
-          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.18/Tuna-ios.ipa",
-          "size": 4724384,
-          "sha256": "c01a42c0183cbdfbee1712193785e5e78e8171b25ef1ae7dcf363491148b9dd5",
+          "localizedDescription": "New\n- Without the server, a full player: on the apps' own Downloads page, the player bar opens the player as Tuna has it: the cover in its colour, a progress bar to drag, shuffle, repeat and what's next.\n\nChanged\n- Phones: the speaker button opens the phone's own list (AirPods, the car, AirPlay; Chromecasts on Android) straight away. Your other devices with Tuna open are in the player's menu, under \"Play on another device\".\n\nTo update: the server (pull the new image) and every app.",
+          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.19/Tuna-ios.ipa",
+          "size": 4727610,
+          "sha256": "6d5b06ba22fff16b4bccf28bda7bd3e40f6d36ecf1d4d62db7e11af1c842f9c7",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.5.18",
+      "version": "0.5.19",
       "versionDate": "2026-11-30",
-      "versionDescription": "New\n- You can see what's downloaded: a small filled arrow before a downloaded song's artist (in lists and the player), and before the subtitle of an album, playlist or Liked songs that's on the device whole (in your library, on Home and in the sidebar).\n\nFixed\n- Storage in Settings shows for admins even when it can't load, with why (Lidarr not connected, or too slow) and Try again, instead of not showing at all.\n\nTo update: the server (pull the new image).",
-      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.18/Tuna-ios.ipa",
-      "size": 4724384,
+      "versionDescription": "New\n- Without the server, a full player: on the apps' own Downloads page, the player bar opens the player as Tuna has it: the cover in its colour, a progress bar to drag, shuffle, repeat and what's next.\n\nChanged\n- Phones: the speaker button opens the phone's own list (AirPods, the car, AirPlay; Chromecasts on Android) straight away. Your other devices with Tuna open are in the player's menu, under \"Play on another device\".\n\nTo update: the server (pull the new image) and every app.",
+      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.19/Tuna-ios.ipa",
+      "size": 4727610,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
