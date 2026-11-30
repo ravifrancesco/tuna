@@ -87,6 +87,25 @@ const saveLasts = () =>
 
 export const lastPlayed = (username: string): LastPlayed | null => loadLasts()[username] ?? null;
 
+/**
+ * Where the phone apps' player is, out of sight (their page can't say): the song (one of the queue
+ * kept), where in it, and whether it plays. The device it plays on, still listed, shows it too.
+ */
+export function whereNow(username: string, at: { id: string; index?: number; position: number; playing: boolean }) {
+  const last = loadLasts()[username];
+  if (!last || !at.id) return;
+  const index = last.queue[at.index ?? -1]?.id === at.id ? at.index! : last.queue.findIndex((x) => x.id === at.id);
+  if (index < 0) return;
+  Object.assign(last, { index, position: at.position, at: Date.now() });
+  saveLasts();
+  const d = mine(username).get(last.device);
+  if (d) {
+    const played = at.playing || d.playing ? Date.now() : d.played;
+    Object.assign(d, { playing: at.playing, index, position: at.position, at: Date.now(), played, track: d.queue[index] ?? last.queue[index] });
+    everyone(username);
+  }
+}
+
 /** What a device is playing now (`queue` only when it changed). */
 export function report(s: Session, id: string, state: { playing: boolean; index: number; position: number; queue?: Track[]; source?: unknown }) {
   const devices = mine(s.username);

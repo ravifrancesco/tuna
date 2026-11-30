@@ -1037,11 +1037,63 @@ public final class AudioService extends MediaLibraryService {
             return;
         }
         error = null;
+        tellServer(state);
         // (Several of the player's events can come together, each saying the same.)
         String said = state.toString();
         if (said.equals(lastSaid)) return;
         lastSaid = said;
         if (page != null) page.audio(state);
+    }
+
+    // ---- Where you are, for the server ----
+
+    private String toldKey = "";
+    private long toldAt;
+
+    /**
+     * Out of sight, the page can't say where the music is: the player tells the server itself
+     * (/api/me/where, by the song's own key) as songs change or pause and every 15 s while playing,
+     * so another device picks up from here. (Away from home, the tunnel carries it.)
+     */
+    private void tellServer(JSONObject state) {
+        if (MainActivity.open > 0) return;
+        int index = state.optInt("index", -1);
+        if (index < 0 || index >= queue.size()) return;
+        String key = index + "|" + state.optBoolean("playing");
+        long now = System.currentTimeMillis();
+        if (key.equals(toldKey) && now - toldAt < 15_000) return;
+        toldKey = key;
+        toldAt = now;
+        String url = queue.get(index).optString("url");
+        int api = url.indexOf("/api/stream/");
+        String k = api < 0 ? null : Uri.parse(url).getQueryParameter("k");
+        if (k == null) return;
+        String where = url.substring(0, api) + "/api/me/where?k=" + Uri.encode(k);
+        String body;
+        try {
+            body = new JSONObject().put("id", state.optString("id")).put("index", index).put("position", state.optDouble("time", 0)).put("playing", state.optBoolean("playing")).toString();
+        } catch (JSONException e) {
+            return;
+        }
+        new Thread(() -> {
+            java.net.HttpURLConnection c = null;
+            try {
+                c = (java.net.HttpURLConnection) new java.net.URL(where).openConnection();
+                c.setConnectTimeout(8000);
+                c.setReadTimeout(8000);
+                c.setRequestMethod("POST");
+                c.setDoOutput(true);
+                c.setRequestProperty("Content-Type", "application/json");
+                try (java.io.OutputStream out = c.getOutputStream()) {
+                    out.write(body.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
+                c.getResponseCode();
+            } catch (Exception ignored) {
+                // Unreachable now: the next one.
+            } finally {
+                if (c != null) c.disconnect();
+            }
+        }, "tuna-where").start();
     }
 
     private static List<JSONObject> list(JSONArray tracks) {

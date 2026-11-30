@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.21 (2026-11-30)
+
+**Changed**
+- **Where you left off, from the phone in your pocket too:** with Tuna out of sight or the screen
+  locked, the iPhone and Android apps tell the server which song is playing and where (as songs
+  change or pause, and every 15 s), so another device picks up from there.
+
+To update: the server (pull the new image) and the iPhone and Android apps.
+
 ## 0.5.20 (2026-11-30)
 
 **New**

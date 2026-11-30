@@ -364,6 +364,14 @@ export async function apiRoutes(app: FastifyInstance) {
     devices.openDevice(s, id, String(req.query.name ?? '').slice(0, 40) || 'Tuna', kind, openLine(reply));
   });
   app.get('/me/last', async (req) => devices.lastPlayed(requireUser(req).username));
+  // The phone apps' player, out of sight: by the songs' key, as it plays them.
+  app.post<{ Body: { id?: string; index?: number; position?: number; playing?: boolean } }>('/me/where', async (req) => {
+    const s = mediaSessionOf(req);
+    if (!s) throw new HttpError(401, t('Please sign in'));
+    const b = req.body ?? {};
+    devices.whereNow(s.username, { id: String(b.id ?? ''), index: b.index === undefined ? undefined : Number(b.index), position: Number(b.position ?? 0), playing: Boolean(b.playing) });
+    return { ok: true };
+  });
   app.post<{ Body: { device?: string; playing?: boolean; index?: number; position?: number; queue?: Track[]; source?: unknown } }>('/devices/state', async (req) => {
     const b = req.body ?? {};
     if (b.device) devices.report(requireUser(req), b.device, { playing: Boolean(b.playing), index: Number(b.index ?? -1), position: Number(b.position ?? 0), queue: b.queue, source: b.source });

@@ -91,6 +91,10 @@ Call `window.__tuna(message)` (Android `evaluateJavascript`, Apple `evaluateJava
 WebView2 `ExecuteScriptAsync` or `PostWebMessageAsJson` — the page listens to both on Windows):
 
 - `{ "type": "reply", "id": 7, "value": …, "error"?: string }` (`error` when the command failed)
+- Out of sight (the iPhone and Android apps), the page can't report what plays: the player itself
+  POSTs `{ id, index, position, playing }` to `{server}/api/me/where?k={mediaKey}` (the address and
+  key from the song's `url`, through the tunnel when it's on) as songs change or pause and every 15 s
+  while playing, so another device picks up from there.
 - `{ "type": "audio", "state": NativeAudioState }` — **on every change** (track, play/pause,
   buffering, seek, repeat, error, end) **and about once a second while playing**:
   `{ index, id, playing, buffering?, time, duration, ended?, error?, repeat?, output?, local?, sleep? }`.

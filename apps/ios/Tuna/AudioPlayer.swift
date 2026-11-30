@@ -94,8 +94,9 @@ final class AudioPlayer: NSObject {
             player.observe(\.timeControlStatus) { [weak self] _, _ in DispatchQueue.main.async { self?.statusChanged() } },
         ]
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 1, preferredTimescale: 600), queue: .main) { [weak self] _ in
-            // Nobody sees the page in the background: it hears again when the app comes back.
-            guard UIApplication.shared.applicationState != .background else { return }
+            // Nobody sees the page in the background: it hears again when the app comes back (the
+            // server hears meanwhile).
+            guard UIApplication.shared.applicationState != .background else { self?.tellServer(); return }
             self?.report()
         }
         let center = NotificationCenter.default
@@ -492,11 +493,37 @@ final class AudioPlayer: NSObject {
     }
 
     private func report(_ extra: [String: Any] = [:]) {
+        tellServer()
         let message = state.merging(extra) { _, new in new }
         // Several things often change at once: the page hears each state once.
         guard !NSDictionary(dictionary: message).isEqual(to: lastReported) else { return }
         lastReported = message
         onState?(message)
+    }
+
+    // ---------- Where you are, for the server ----------
+
+    /// Out of sight, the page can't say where the music is: the player tells the server itself
+    /// (`/api/me/where`, by the song's own key) as songs change or pause and every 15 s while
+    /// playing, so another device picks up from here.
+    private var told: (key: String, at: Date) = ("", .distantPast)
+    private func tellServer() {
+        guard UIApplication.shared.applicationState == .background, tracks.indices.contains(index) else { return }
+        let key = "\(index)|\(wantsPlay)"
+        guard key != told.key || Date().timeIntervalSince(told.at) >= 15 else { return }
+        told = (key, Date())
+        let track = tracks[index]
+        guard var parts = URLComponents(url: track.url, resolvingAgainstBaseURL: false), let api = parts.path.range(of: "/api/stream/"),
+              let k = parts.queryItems?.first(where: { $0.name == "k" }) else { return }
+        parts.path = String(parts.path[..<api.lowerBound]) + "/api/me/where"
+        parts.queryItems = [k]
+        guard let url = parts.url else { return }
+        var request = URLRequest(url: reachable(url))
+        request.httpMethod = "POST"
+        request.timeoutInterval = 10
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: ["id": track.id, "index": index, "position": time, "playing": wantsPlay])
+        URLSession.shared.dataTask(with: request).resume()
     }
 
     // ---------- Calls, other apps, headphones ----------
