@@ -6,7 +6,7 @@ import type { NativeOutput, Track } from '@tuna/shared';
 import { api } from '../api';
 import { t } from '../i18n';
 import { useOnDevice } from '../lib/downloads';
-import { nativeAudio } from '../lib/native';
+import { isPhoneApp, nativeAudio } from '../lib/native';
 import { useRowGestures } from '../lib/gestures';
 import { browserOutputs, clearQueue, jump, moveInQueue, playingAs, removeFromQueue, usePlayer } from '../lib/player';
 import { QUALITIES, setQuality } from '../lib/quality';
@@ -163,6 +163,7 @@ export function NowPlaying({ tab: firstTab, onClose }: { tab?: 'lyrics' | 'queue
                 {!remote && (
                   <>
                     <hr />
+                    <PlayOnItem at={{ clientX: e.clientX, clientY: e.clientY }} />
                     <TogetherItem />
                     <SleepItem />
                     {hasEq && <EqualizerItem />}
@@ -272,6 +273,41 @@ function useNamesFit(row: RefObject<HTMLDivElement | null>) {
   }, [row]);
 }
 
+/** Your devices with Tuna open, to move the music to; and the system's speakers and headphones. */
+function PlayOnMenu({ rest, choose, at }: { rest: ReturnType<typeof others>; choose?: (at: DOMRect) => void; at: DOMRect }) {
+  return (
+    <>
+      <div className="menu__head">
+        <b>{t('Play on')}</b>
+      </div>
+      <Item icon={<MonitorSpeaker size={18} />} onClick={() => void playOn(deviceId)}>
+        {t('This device')}
+      </Item>
+      {rest.map((d) => (
+        <Item key={d.id} icon={<DeviceIcon kind={d.kind} />} onClick={() => void playOn(d.id)}>
+          {d.playing ? t('{name} · playing', { name: d.name }) : d.name}
+        </Item>
+      ))}
+      {choose && (
+        <Item icon={<Headphones size={18} />} onClick={() => choose(at)}>
+          {t('Speakers and headphones')}
+        </Item>
+      )}
+    </>
+  );
+}
+
+/** Phones: your other devices with Tuna open are in the player's menu (the button opens the system's list). */
+function PlayOnItem({ at }: { at: { clientX: number; clientY: number } }) {
+  const rest = others(useDevices());
+  if (!isPhoneApp || !rest.length) return null;
+  return (
+    <Item icon={<MonitorSpeaker size={18} />} onClick={() => showMenu(at, <PlayOnMenu rest={rest} at={new DOMRect(at.clientX, at.clientY)} />)}>
+      {t('Play on another device')}
+    </Item>
+  );
+}
+
 function OutputButton() {
   const output = usePlayer((s) => s.output);
   const remote = useRemote();
@@ -283,28 +319,10 @@ function OutputButton() {
   const away = output && output.kind !== 'phone';
   const open = (e: React.MouseEvent<HTMLButtonElement>) => {
     const at = e.currentTarget.getBoundingClientRect();
-    if (!rest.length) return choose?.(at);
-    showMenu(
-      e,
-      <>
-        <div className="menu__head">
-          <b>{t('Play on')}</b>
-        </div>
-        <Item icon={<MonitorSpeaker size={18} />} onClick={() => void playOn(deviceId)}>
-          {t('This device')}
-        </Item>
-        {rest.map((d) => (
-          <Item key={d.id} icon={<DeviceIcon kind={d.kind} />} onClick={() => void playOn(d.id)}>
-            {d.playing ? t('{name} · playing', { name: d.name }) : d.name}
-          </Item>
-        ))}
-        {choose && (
-          <Item icon={<Headphones size={18} />} onClick={() => choose(at)}>
-            {t('Speakers and headphones')}
-          </Item>
-        )}
-      </>,
-    );
+    // Phones go straight to the system's list (AirPlay, Bluetooth, the car); elsewhere, or while
+    // another device plays, Tuna's own.
+    if (!rest.length || (isPhoneApp && choose && !remote)) return choose?.(at);
+    showMenu(e, <PlayOnMenu rest={rest} choose={choose} at={at} />);
   };
   if (remote) {
     return (

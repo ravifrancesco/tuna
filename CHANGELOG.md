@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.19 (2026-11-30)
+
+**New**
+- **Without the server, a full player:** on the apps' own Downloads page, the player bar opens the
+  player as Tuna has it: the cover in its colour, a progress bar to drag, shuffle, repeat and
+  what's next.
+
+**Changed**
+- **Phones: the speaker button opens the phone's own list** (AirPods, the car, AirPlay; Chromecasts
+  on Android) straight away. Your other devices with Tuna open are in the player's menu, under
+  "Play on another device".
+
+To update: the server (pull the new image) and every app.
+
 ## 0.5.18 (2026-11-30)
 
 **New**

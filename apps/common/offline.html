@@ -47,6 +47,27 @@
   .bar span { flex: 1; min-width: 0; }
   .bar .play { width: 44px; height: 44px; border-radius: 50%; background: var(--text); color: #140a2e; display: grid; place-items: center; flex: none; }
   .bar .skip { width: 36px; height: 36px; display: grid; place-items: center; flex: none; }
+  .bar .open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; text-align: left; }
+  /* The player, full screen, as the server's page has it: cover, progress, controls, what's next. */
+  .full { position: fixed; inset: 0; z-index: 10; display: none; overflow-y: auto; overscroll-behavior: contain; padding: calc(env(safe-area-inset-top) + 10px) 22px calc(env(safe-area-inset-bottom) + 24px); background: radial-gradient(ellipse 90% 70% at 50% 0%, var(--tint, #3b2d63) 0%, #0b0a10 75%) fixed; }
+  .full.on { display: block; animation: rise .28s cubic-bezier(.2,.8,.2,1); }
+  @keyframes rise { from { transform: translateY(40px) scale(.98); opacity: 0; } }
+  .full .inner { max-width: 520px; margin: 0 auto; }
+  .full .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; }
+  .full .from { flex: 1; min-width: 0; text-align: center; text-transform: uppercase; letter-spacing: .08em; }
+  .full .from b { display: block; color: var(--text); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ib { width: 44px; height: 44px; display: grid; place-items: center; flex: none; color: var(--text); }
+  .ib.side { color: var(--muted); }
+  .ib.side.on { color: var(--accent); }
+  .full .cover { width: 100%; aspect-ratio: 1; margin: 26px 0 22px; border-radius: 10px; background: linear-gradient(135deg, #3d2a7a, #1b1826) center / cover; box-shadow: 0 30px 80px rgba(0,0,0,.6); display: grid; place-items: center; font-size: 72px; color: var(--accent-light); }
+  .full h2 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .full .artist { color: var(--muted); font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seek { display: flex; align-items: center; gap: 12px; margin: 18px 0 6px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .seek input { flex: 1; -webkit-appearance: none; appearance: none; height: 4px; margin: 0; border-radius: 2px; background: linear-gradient(var(--accent-light), var(--accent-light)) 0 0 / var(--p, 0%) 100% no-repeat, rgba(255,255,255,.18); }
+  .seek input::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+  .controls { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 26px; }
+  .controls .main { width: 64px; height: 64px; border-radius: 50%; background: var(--text); color: #140a2e; display: grid; place-items: center; }
+  .up h3 { margin: 0 0 6px; font-size: 16px; }
 </style>
 </head>
 <body>
@@ -65,18 +86,38 @@
 <div class="note" id="note"><span id="noteText"></span><button class="btn" id="retry"></button></div>
 <main id="main"></main>
 <div class="bar" id="bar">
-  <div class="art" id="barArt">♪</div>
-  <span><b id="barTitle"></b><small id="barArtist"></small></span>
+  <button class="open" id="barOpen"><div class="art" id="barArt">♪</div><span><b id="barTitle"></b><small id="barArtist"></small></span></button>
   <button class="skip" id="prev" aria-label="Previous"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
   <button class="play" id="toggle" aria-label="Play"></button>
   <button class="skip" id="next" aria-label="Next"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg></button>
+</div>
+<div class="full" id="full" role="dialog">
+  <div class="inner">
+    <div class="top">
+      <button class="ib" id="close"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="from"><span id="fromLabel"></span><b id="fromTitle"></b></div>
+      <span class="ib"></span>
+    </div>
+    <div class="cover" id="fullArt">♪</div>
+    <h2 id="fullTitle"></h2>
+    <div class="artist" id="fullArtist"></div>
+    <div class="seek"><span id="at">0:00</span><input type="range" id="pos" min="0" max="1" step="0.1" value="0" /><span id="dur">0:00</span></div>
+    <div class="controls">
+      <button class="ib side" id="shuffle"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></svg></button>
+      <button class="ib" id="prev2"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z"/><path d="M3 20V4"/></svg></button>
+      <button class="main" id="toggle2"></button>
+      <button class="ib" id="next2"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4v16"/><path d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z"/></svg></button>
+      <button class="ib side" id="repeat"></button>
+    </div>
+    <div class="up"><h3 id="upTitle"></h3><div class="rows" id="upRows"></div></div>
+  </div>
 </div>
 <script>
 (() => {
   const it = /^it\b/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '');
   const T = it
-    ? { title: 'Download', note: 'Il server non risponde. Questi brani sono su questo dispositivo.', back: 'Il server è tornato.', retry: 'Riprova', open: 'Torna a Tuna', none: 'Niente di scaricato su questo dispositivo.', songs: (n) => (n === 1 ? '1 brano' : n + ' brani'), notHere: 'non scaricato', liked: 'Brani che ti piacciono' }
-    : { title: 'Downloads', note: 'Your server isn’t answering. These are on this device.', back: 'Your server is back.', retry: 'Try again', open: 'Back to Tuna', none: 'Nothing downloaded on this device.', songs: (n) => (n === 1 ? '1 song' : n + ' songs'), notHere: 'not downloaded', liked: 'Liked songs' };
+    ? { title: 'Download', note: 'Il server non risponde. Questi brani sono su questo dispositivo.', back: 'Il server è tornato.', retry: 'Riprova', open: 'Torna a Tuna', none: 'Niente di scaricato su questo dispositivo.', songs: (n) => (n === 1 ? '1 brano' : n + ' brani'), notHere: 'non scaricato', liked: 'Brani che ti piacciono', from: 'In riproduzione da', next: 'A seguire', close: 'Chiudi', shuffle: 'Riproduzione casuale', repeat: 'Ripeti', repeatOne: 'Ripeti questo brano', repeatOff: 'Ripetizione disattivata', previous: 'Precedente', following: 'Successivo', play: 'Riproduci', pause: 'Pausa', nowPlaying: 'In riproduzione' }
+    : { title: 'Downloads', note: 'Your server isn’t answering. These are on this device.', back: 'Your server is back.', retry: 'Try again', open: 'Back to Tuna', none: 'Nothing downloaded on this device.', songs: (n) => (n === 1 ? '1 song' : n + ' songs'), notHere: 'not downloaded', liked: 'Liked songs', from: 'Playing from', next: 'Next up', close: 'Close', shuffle: 'Shuffle', repeat: 'Repeat', repeatOne: 'Repeat this song', repeatOff: 'Repeat off', previous: 'Previous', following: 'Next', play: 'Play', pause: 'Pause', nowPlaying: 'Now playing' };
   const $ = (id) => document.getElementById(id);
   $('title').textContent = T.title;
 
@@ -174,6 +215,8 @@
       row.firstChild.className = 'n';
       row.onclick = () => {
         queue = playable;
+        unshuffled = undefined;
+        source = d.kind === 'liked' ? T.liked : d.title;
         send('audio.load', { tracks: playable, index: Math.max(0, playable.indexOf(t)), start: 0, play: true });
       };
       rows.append(row);
@@ -183,23 +226,182 @@
 
   const PLAY = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
   const PAUSE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
+  const BIG_PLAY = '<svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left:2px"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>';
+  const BIG_PAUSE = '<svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>';
+  const REPEAT = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>';
+  const coverOf = (t) => {
+    const d = downloads.find((x) => x.tracks.some((y) => y.id === t.id));
+    return d && d.localCover;
+  };
+  const paint = (el, cover) => {
+    el.style.backgroundImage = cover ? `url("${cover}")` : '';
+    el.textContent = cover ? '' : '♪';
+  };
   function bar() {
     const t = queue[state.index];
-    $('bar').classList.toggle('on', Boolean(t));
-    if (!t) return;
+    $('bar').classList.toggle('on', Boolean(t) && !$('full').classList.contains('on'));
+    if (!t) return closeFull();
     $('barTitle').textContent = t.title;
     $('barArtist').textContent = t.artist;
     $('toggle').innerHTML = state.playing ? PAUSE : PLAY;
-    const d = downloads.find((x) => x.tracks.some((y) => y.id === t.id));
-    $('barArt').style.backgroundImage = d && d.localCover ? `url("${d.localCover}")` : '';
-    $('barArt').textContent = d && d.localCover ? '' : '♪';
+    paint($('barArt'), coverOf(t));
     if (open) render();
+    full();
   }
-  // The system's Back (Android): an open download closes first.
-  w.tunaBack = () => (open ? ((open = undefined), render(), true) : false);
+  // The system's Back (Android): the player closes first, then an open download.
+  w.tunaBack = () => ($('full').classList.contains('on') ? (closeFull(), true) : open ? ((open = undefined), render(), true) : false);
   $('toggle').onclick = () => send('audio.command', { name: 'toggle' });
   $('prev').onclick = () => send('audio.command', { name: 'previous' });
   $('next').onclick = () => send('audio.command', { name: 'next' });
+
+  // ---- The player, full screen ----
+  let source; // what it's playing from (a download's title)
+  let unshuffled; // the order before shuffling, while shuffled
+  let dragging = false;
+  let upKey = '';
+  let tintOf = '';
+  const clock = (s) => {
+    s = Math.max(0, Math.floor(s || 0));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  };
+  $('fromLabel').textContent = T.from;
+  $('upTitle').textContent = T.next;
+  $('close').setAttribute('aria-label', T.close);
+  $('full').setAttribute('aria-label', T.nowPlaying);
+  $('shuffle').setAttribute('aria-label', T.shuffle);
+  $('prev2').setAttribute('aria-label', T.previous);
+  $('next2').setAttribute('aria-label', T.following);
+  function openFull() {
+    $('full').classList.add('on');
+    $('full').scrollTop = 0;
+    bar();
+  }
+  function closeFull() {
+    $('full').classList.remove('on');
+    $('bar').classList.toggle('on', Boolean(queue[state.index]));
+  }
+  // The cover's own colour behind it, as on the server's page.
+  function tint(cover) {
+    if (cover === tintOf) return;
+    tintOf = cover;
+    if (!cover) return $('full').style.removeProperty('--tint');
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = c.height = 8;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0, 8, 8);
+        const px = g.getImageData(0, 0, 8, 8).data;
+        let r = 0, gr = 0, b = 0;
+        for (let i = 0; i < px.length; i += 4) ((r += px[i]), (gr += px[i + 1]), (b += px[i + 2]));
+        const n = px.length / 4;
+        $('full').style.setProperty('--tint', `rgb(${Math.round((r / n) * 0.6)}, ${Math.round((gr / n) * 0.6)}, ${Math.round((b / n) * 0.6)})`);
+      } catch {
+        /* the default colour */
+      }
+    };
+    img.src = cover;
+  }
+  function full() {
+    const t = queue[state.index];
+    if (!t || !$('full').classList.contains('on')) return;
+    if (!source) {
+      const d = downloads.find((x) => x.tracks.some((y) => y.id === t.id));
+      source = d ? (d.kind === 'liked' ? T.liked : d.title) : '';
+    }
+    $('fromTitle').textContent = source;
+    $('fullTitle').textContent = t.title;
+    $('fullArtist').textContent = t.artist;
+    const cover = coverOf(t);
+    paint($('fullArt'), cover);
+    tint(cover);
+    const duration = state.duration || t.duration || 0;
+    const pos = $('pos');
+    pos.max = String(Math.max(1, duration));
+    if (!dragging) pos.value = String(state.time || 0);
+    pos.style.setProperty('--p', `${(Number(pos.value) / Math.max(1, duration)) * 100}%`);
+    $('at').textContent = clock(Number(pos.value));
+    $('dur').textContent = clock(duration);
+    $('toggle2').innerHTML = state.playing ? BIG_PAUSE : BIG_PLAY;
+    $('toggle2').setAttribute('aria-label', state.playing ? T.pause : T.play);
+    $('shuffle').classList.toggle('on', Boolean(unshuffled));
+    $('shuffle').setAttribute('aria-pressed', String(Boolean(unshuffled)));
+    const repeat = state.repeat || 'off';
+    $('repeat').classList.toggle('on', repeat !== 'off');
+    $('repeat').innerHTML = REPEAT + (repeat === 'one' ? '<path d="M11 10h1v4"/>' : '') + '</svg>';
+    $('repeat').setAttribute('aria-label', repeat === 'one' ? T.repeatOne : repeat === 'all' ? T.repeat : T.repeatOff);
+    // What's next: rebuilt only when it changes.
+    const key = state.index + ':' + queue.map((x) => x.id).join(',');
+    if (key === upKey) return;
+    upKey = key;
+    const rows = $('upRows');
+    rows.replaceChildren();
+    queue.forEach((x, i) => {
+      if (i <= state.index) return;
+      const row = document.createElement('button');
+      row.className = 'row';
+      const words = document.createElement('span');
+      words.append(text('b', x.title), text('small', x.artist));
+      const art = document.createElement('div');
+      art.className = 'art';
+      art.style.width = '44px';
+      art.style.flex = 'none';
+      art.style.fontSize = '16px';
+      paint(art, coverOf(x));
+      row.append(art, words);
+      row.onclick = () => send('audio.command', { name: 'jump', value: i });
+      rows.append(row);
+    });
+    $('upTitle').style.display = rows.childElementCount ? '' : 'none';
+  }
+  $('barOpen').onclick = openFull;
+  $('close').onclick = closeFull;
+  $('toggle2').onclick = () => send('audio.command', { name: 'toggle' });
+  $('prev2').onclick = () => send('audio.command', { name: 'previous' });
+  $('next2').onclick = () => send('audio.command', { name: 'next' });
+  $('pos').oninput = () => {
+    dragging = true;
+    full();
+  };
+  $('pos').onchange = () => {
+    send('audio.command', { name: 'seek', value: Number($('pos').value) });
+    state.time = Number($('pos').value);
+    dragging = false;
+  };
+  $('repeat').onclick = () => {
+    const next = { off: 'all', all: 'one', one: 'off' }[state.repeat || 'off'];
+    state.repeat = next;
+    send('audio.command', { name: 'repeat', value: next });
+    full();
+  };
+  // Shuffle: the rest in a new order around the song playing (it carries on), and back again.
+  $('shuffle').onclick = () => {
+    const t = queue[state.index];
+    if (!t) return;
+    if (unshuffled) {
+      queue = unshuffled;
+      unshuffled = undefined;
+    } else {
+      unshuffled = queue;
+      const rest = queue.filter((_, i) => i !== state.index);
+      for (let i = rest.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [rest[i], rest[j]] = [rest[j], rest[i]];
+      }
+      queue = [t, ...rest];
+    }
+    state.index = Math.max(0, queue.findIndex((x) => x.id === t.id));
+    send('audio.update', { tracks: queue, index: state.index });
+    full();
+  };
+  // A swipe down from the top closes it.
+  let fromY;
+  $('full').addEventListener('touchstart', (e) => (fromY = $('full').scrollTop <= 0 ? e.touches[0].clientY : undefined), { passive: true });
+  $('full').addEventListener('touchend', (e) => {
+    if (fromY !== undefined && e.changedTouches[0].clientY - fromY > 90) closeFull();
+    fromY = undefined;
+  });
 
   // Back to the server as soon as it answers.
   let back = false;

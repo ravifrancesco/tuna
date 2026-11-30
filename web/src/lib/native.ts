@@ -63,6 +63,8 @@ function readHello(): Hello | undefined {
 
 export const hello: Hello | undefined = readHello();
 export const isApp = Boolean(hello);
+/** The iPhone and Android apps (phones and tablets, not TVs). */
+export const isPhoneApp = /^(ios|android)$/.test(hello?.platform ?? '');
 export const isTV = /^(androidtv|tizen)$/.test(hello?.platform ?? '') || /Tizen|SMART-TV|Web0S|AFT[A-Z]|Android TV|BRAVIA/i.test(navigator.userAgent);
 export const has = (feature: string) => Boolean(hello?.features.includes(feature));
 
