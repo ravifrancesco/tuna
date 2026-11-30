@@ -41,3 +41,12 @@ export function DownloadButton({ want, size = 26 }: { want: Wanted; size?: numbe
     </button>
   );
 }
+
+/** Something on this device: a small filled arrow, before its subtitle. */
+export const DownloadedMark = () => <CircleArrowDown size={14} className="on-device" aria-label={t('Downloaded')} />;
+
+/** The mark, once this album or playlist (or Liked songs) is downloaded whole. */
+export function DownloadedWhole({ id }: { id: string }) {
+  const d = useDownload(id);
+  return d?.state === 'done' ? <DownloadedMark /> : null;
+}

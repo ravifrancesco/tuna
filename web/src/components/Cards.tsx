@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Play } from 'lucide-react';
+import { DownloadedWhole } from './DownloadButton';
 import type { Album, Artist, Mix, Playlist, Row as RowData, Track, WorldAlbum, WorldArtist } from '@tuna/shared';
 import { api } from '../api';
 import { t, tn } from '../i18n';
@@ -63,7 +64,22 @@ export function AlbumCard({ album, sub }: { album: Album; sub?: string }) {
     void qc.prefetchQuery({ queryKey: ['album', album.id], queryFn: () => api.album(album.id), staleTime: 60_000 });
     void qc.prefetchQuery({ queryKey: ['album-whole', album.id], queryFn: () => api.albumWhole(album.id), staleTime: 5 * 60_000 });
   };
-  return <Card to={`/album/${album.id}`} art={<Cover cover={album.cover} />} title={album.name} sub={sub ?? [album.year, album.artist].filter(Boolean).join(' · ')} onPlay={() => void playAlbum(album)} ready={ready} />;
+  const text = sub ?? [album.year, album.artist].filter(Boolean).join(' · ');
+  return (
+    <Card
+      to={`/album/${album.id}`}
+      art={<Cover cover={album.cover} />}
+      title={album.name}
+      sub={
+        <>
+          <DownloadedWhole id={`album:${album.id}`} />
+          {text}
+        </>
+      }
+      onPlay={() => void playAlbum(album)}
+      ready={ready}
+    />
+  );
 }
 
 export const ArtistCard = ({ artist, sub }: { artist: Artist; sub?: string }) => (
@@ -75,7 +91,12 @@ export const PlaylistCard = ({ playlist }: { playlist: Playlist }) => (
     to={`/playlist/${playlist.id}`}
     art={playlist.top ? <TopSongsArt year={playlist.top} /> : <Cover cover={playlist.cover} />}
     title={playlist.name}
-    sub={playlist.mine ? tn(playlist.songCount, '{n} song', '{n} songs') : t('By {name}', { name: playlist.owner ?? '' })}
+    sub={
+      <>
+        <DownloadedWhole id={`playlist:${playlist.id}`} />
+        {playlist.mine ? tn(playlist.songCount, '{n} song', '{n} songs') : t('By {name}', { name: playlist.owner ?? '' })}
+      </>
+    }
     onPlay={() => void playPlaylist(playlist)}
   />
 );
@@ -85,7 +106,12 @@ export const LikedCard = ({ count }: { count?: number }) => (
     to="/liked"
     art={<LikedCover />}
     title={t('Liked songs')}
-    sub={count === undefined ? t('Playlist') : tn(count, '{n} song', '{n} songs')}
+    sub={
+      <>
+        <DownloadedWhole id="liked" />
+        {count === undefined ? t('Playlist') : tn(count, '{n} song', '{n} songs')}
+      </>
+    }
     onPlay={() => void playThing(() => api.liked().then((x) => x.tracks), { kind: 'liked', title: t('Liked songs') }, { shuffle: false })}
   />
 );

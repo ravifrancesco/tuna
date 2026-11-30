@@ -5,6 +5,7 @@ import { Airplay, AudioLines, Bluetooth, Car, Cast, Check, ChevronDown, GripVert
 import type { NativeOutput, Track } from '@tuna/shared';
 import { api } from '../api';
 import { t } from '../i18n';
+import { useOnDevice } from '../lib/downloads';
 import { nativeAudio } from '../lib/native';
 import { useRowGestures } from '../lib/gestures';
 import { browserOutputs, clearQueue, jump, moveInQueue, playingAs, removeFromQueue, usePlayer } from '../lib/player';
@@ -20,6 +21,7 @@ import { hasEq } from '../lib/eq';
 import { TogetherChip, TogetherItem } from './Together';
 import { Controls, LikeNow } from './PlayerBar';
 import { WaveProgress } from './Waveform';
+import { DownloadedMark } from './DownloadButton';
 import { Cover, Empty, Spinner, toast } from './ui';
 
 /**
@@ -30,6 +32,7 @@ export function NowPlaying({ tab: firstTab, onClose }: { tab?: 'lyrics' | 'queue
   const track = useShown((s) => s.queue[s.index]);
   const source = useShown((s) => s.source);
   const remote = useRemote();
+  const onDevice = useOnDevice(track?.id ?? '');
   const extras = useRef<HTMLDivElement>(null);
   useNamesFit(extras);
   // Lyrics, or the queue when the song has none. Picking the queue holds; picking the lyrics only
@@ -180,6 +183,7 @@ export function NowPlaying({ tab: firstTab, onClose }: { tab?: 'lyrics' | 'queue
               {track.title}
             </Link>
             <Link className="now__artist" to={track.artistId ? `/artist/${track.artistId}` : '#'} onClick={onClose}>
+              {onDevice && <DownloadedMark />}
               {track.artist}
             </Link>
           </div>

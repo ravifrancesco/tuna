@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { CircleArrowDown, Heart, ListEnd, MoreHorizontal, Pause, Play } from 'lucide-react';
+import { Heart, ListEnd, MoreHorizontal, Pause, Play } from 'lucide-react';
+import { DownloadedMark } from './DownloadButton';
 import type { Track, WaitingSong } from '@tuna/shared';
 import { t } from '../i18n';
 import { useLiked } from '../lib/actions';
@@ -190,7 +191,7 @@ const TrackRow = memo(function TrackRow({
               {track.title}
             </button>
             <span className="track__artist">
-              {onDevice && <CircleArrowDown size={13} className="on-device" aria-label={t('Downloaded')} />}
+              {onDevice && <DownloadedMark />}
               {track.artistId ? <Link to={`/artist/${track.artistId}`}>{track.artist}</Link> : track.artist}
             </span>
           </div>

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.18 (2026-11-30)
+
+**New**
+- **You can see what's downloaded:** a small filled arrow before a downloaded song's artist (in
+  lists and the player), and before the subtitle of an album, playlist or Liked songs that's on
+  the device whole (in your library, on Home and in the sidebar).
+
+**Fixed**
+- **Storage in Settings shows for admins even when it can't load**, with why (Lidarr not
+  connected, or too slow) and Try again, instead of not showing at all.
+
+To update: the server (pull the new image).
+
 ## 0.5.17 (2026-11-30)
 
 **Changed**

@@ -556,8 +556,24 @@ function WeeklyPicks() {
 /** Storage, for admins: the music's disk, its biggest albums, and those nobody plays (their files can go). */
 function StorageSection() {
   const qc = useQueryClient();
-  const s = useQuery({ queryKey: ['storage'], queryFn: api.storage, staleTime: 60_000 });
-  if (!s.data) return null;
+  const s = useQuery({ queryKey: ['storage'], queryFn: api.storage, staleTime: 60_000, retry: false });
+  // Shown while it loads, and with what went wrong when it can't (Lidarr not connected or too slow).
+  if (!s.data)
+    return (
+      <section className="panel">
+        <h2>{t('Storage')}</h2>
+        {s.error ? (
+          <>
+            <p className="error small">{failed(s.error)}</p>
+            <button className="btn btn--small" onClick={() => void s.refetch()}>
+              {t('Try again')}
+            </button>
+          </>
+        ) : (
+          <p className="muted small">{t('Loading')}</p>
+        )}
+      </section>
+    );
   const { disk, music, biggest, unplayed } = s.data;
   const remove = async (a: StorageAlbum) => {
     if (!confirm(t('Delete "{title}" from disk? It can be downloaded again anytime.', { title: a.title }))) return;

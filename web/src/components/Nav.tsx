@@ -1,6 +1,7 @@
 import { Link, NavLink, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Activity, Home, Library, Plus, Search, Settings } from 'lucide-react';
+import { DownloadedWhole } from './DownloadButton';
 import type { GetState } from '@tuna/shared';
 import { api } from '../api';
 import { t } from '../i18n';
@@ -54,7 +55,10 @@ export function Sidebar() {
           </div>
           <div>
             {t('Liked songs')}
-            <small>{t('Playlist')}</small>
+            <small>
+              <DownloadedWhole id="liked" />
+              {t('Playlist')}
+            </small>
           </div>
         </Link>
         {(lists.data ?? []).filter((p) => !p.top).map((p) => (
@@ -62,7 +66,10 @@ export function Sidebar() {
             <Cover cover={p.cover} size={100} />
             <div style={{ minWidth: 0 }}>
               <span style={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
-              <small>{p.mine ? t('Playlist') : t('By {name}', { name: p.owner ?? '' })}</small>
+              <small>
+                <DownloadedWhole id={`playlist:${p.id}`} />
+                {p.mine ? t('Playlist') : t('By {name}', { name: p.owner ?? '' })}
+              </small>
             </div>
           </Link>
         ))}

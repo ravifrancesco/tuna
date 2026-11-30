@@ -4031,8 +4031,16 @@ html.tv .track:focus-within {
 }
 .on-device {
   vertical-align: -2px;
-  margin-right: 4px;
+  margin-right: 5px;
   color: var(--accent);
+  flex: none;
+}
+.on-device circle {
+  fill: currentColor;
+}
+.on-device path {
+  stroke: #140a2e;
+  stroke-width: 3;
 }
 .downloads {
   display: grid;
