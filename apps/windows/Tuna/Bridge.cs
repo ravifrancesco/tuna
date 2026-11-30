@@ -38,7 +38,7 @@ sealed class Bridge(MainWindow window)
             ["features"] = new JsonArray(features.Select(f => (JsonNode)f).ToArray()),
         }.ToJsonString();
         // The server's page, and the offline page (what's downloaded, played by the app).
-        var server = Hello(audio ? ["audio", "changeServer", "downloads", "sleep", "tunnel", "update", "autoUpdate"] : ["changeServer", "tunnel", "update", "autoUpdate"]);
+        var server = Hello(audio ? ["audio", "changeServer", "downloads", "share", "sleep", "tunnel", "update", "autoUpdate"] : ["changeServer", "share", "tunnel", "update", "autoUpdate"]);
         var offline = Hello(audio ? ["audio", "downloads"] : []);
         return $"if (window.top === window) window.tunaHello = location.host === '{LocalPages.Host}' ? {offline} : {server};";
     }
@@ -179,6 +179,15 @@ sealed class Bridge(MainWindow window)
             case "update.auto":
                 AutoUpdate.On = Flag(args?["on"]);
                 return null;
+
+            // A link sent on: copied (the page can't, over http).
+            case "share":
+            {
+                var url = Str(args?["url"]) ?? "";
+                var text = Str(args?["text"]);
+                window.Invoke(() => Clipboard.SetText(text == null ? url : $"{text} {url}"));
+                return "copied";
+            }
             case "update.install":
             {
                 release ??= await Updater.Check();

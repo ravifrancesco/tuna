@@ -690,6 +690,7 @@ public class MainActivity extends Activity {
                 if (downloads != null) features.put("downloads");
                 if (!offline) features.put("sleep");
                 if (!tv && !offline) features.put("haptics");
+                if (!tv && !offline) features.put("share");
                 if (router != null && !offline) features.put("cast");
                 features.put("eq");
                 return new JSONObject()
@@ -796,6 +797,15 @@ public class MainActivity extends Activity {
                 case "mobileData":
                     reply(id, onMobileData());
                     break;
+                case "share": {
+                    // A link sent on through Android's share sheet (the page can't, over http).
+                    String text = args.optString("text", ""), url = args.optString("url", ""), title = args.optString("title", "");
+                    Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text.isEmpty() ? url : text + " " + url);
+                    if (!title.isEmpty()) send.putExtra(Intent.EXTRA_SUBJECT, title);
+                    runOnUiThread(() -> startActivity(Intent.createChooser(send, null)));
+                    reply(id, "shared");
+                    break;
+                }
                 case "tunnel.status":
                     reply(id, tunnelStatus());
                     break;

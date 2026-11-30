@@ -193,6 +193,8 @@ export const app = {
         offline: () => send('downloads.offline'),
       }
     : undefined,
+  /** The phone's share sheet (computers copy it): the page can't over http. */
+  share: has('share') ? (s: { title?: string; text?: string; url: string }) => ask<'shared' | 'copied'>('share', s) : undefined,
   /** What the tunnel did lately (the app keeps it until asked), for Tuna's log. */
   tunnelLog: has('tunnel') ? () => ask<Array<{ at: number; text: string }>>('tunnel.log') : undefined,
   update: has('update')

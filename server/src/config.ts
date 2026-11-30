@@ -46,6 +46,7 @@ export const config = {
   lrclibUrl: url('LRCLIB_URL') ?? 'https://lrclib.net/api',
   listenbrainzUrl: url('LISTENBRAINZ_URL') ?? 'https://api.listenbrainz.org/1',
   lastfmUrl: url('LASTFM_URL') ?? 'https://ws.audioscrobbler.com/2.0',
+  deezerUrl: url('DEEZER_URL') ?? 'https://api.deezer.com',
   /** Look up lyrics on LRCLIB when the file has none (off: LYRICS_ONLINE=false). */
   lyricsOnline: env('LYRICS_ONLINE') !== 'false',
 };

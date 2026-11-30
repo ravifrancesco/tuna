@@ -240,6 +240,8 @@ export const known = (s: { artist: string; title: string }) => songs.some((x) =>
 
 /** Tuna's discoveries that are in the library. */
 export const discoveries = () => songs.filter((s) => s.for?.length && s.state === 'ready');
+/** Someone's Fresh catch for a week (not a radio's), however far each song has got: all but the ones that couldn't be found. */
+export const freshFor = (username: string, week: number) => songs.filter((s) => s.for?.includes(username) && s.week === week && !s.radio && s.state !== 'notFound');
 
 /** A discovery nobody kept: its file goes (through Lidarr), and it's forgotten. */
 export async function letGo(id: string) {

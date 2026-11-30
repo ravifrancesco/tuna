@@ -1,6 +1,6 @@
 import { Readable } from 'node:stream';
 import type { FastifyInstance } from 'fastify';
-import type { DeviceCommand, Me, ServerInfo, StatsPeriod, TogetherControl, Track } from '@tuna/shared';
+import type { DeviceCommand, Me, ServerInfo, StatsPeriod, TogetherControl, Track, WaitingSong } from '@tuna/shared';
 import * as lidarr from './clients/lidarr';
 import { config } from './config';
 import { SETUP_CODE, connections, has, saveConnections, type ConnectionsPatch } from './connections';
@@ -9,6 +9,7 @@ import { HttpError } from './lib/upstream';
 import { authOf, mediaSessionOf, requireAdmin, requireUser, setCookie, signIn, signOut, sessionOf, COOKIE, type Session } from './sessions';
 import * as getting from './services/getting';
 import { home, homeChanged, likesChanged } from './services/home';
+import { shareLink } from './services/share';
 import { addedDates, forgetAdded, noteAdded } from './services/added';
 import { importedSongs, LIKED, orderLiked, waitingIn } from './services/imported';
 import { addPerson, changePerson, people, removePerson } from './services/household';
@@ -20,7 +21,7 @@ import { listeningHistory, listeningStats, yearInReview } from './services/liste
 import { importSpotify } from './services/spotify';
 import { getMany, missedAlbums, saveStocking, stillToAsk, stocking, stopAsking } from './services/stocking';
 import { checkStaged, coverAlbum, coverSong, discard, importStaged, squarePicture, wrongSong, lookAgain, lookingAgainLeft, musicFolder, stopLookingAgain, stopThese, songItems, songsMoving, songStates, songsNotFound, songsWaiting, stage, stopSongs, takeCover, wantSongs, withTracks, type ImportRequest } from './services/songs';
-import { arrived, discoverySettings, saveDiscovery, topUpRadio } from './services/discovery';
+import { arrived, discoverySettings, freshComing, saveDiscovery, topUpRadio } from './services/discovery';
 import * as together from './services/together';
 import * as devices from './services/devices';
 import { openLine } from './lib/sse';
@@ -191,6 +192,7 @@ export async function apiRoutes(app: FastifyInstance) {
     const s = requireUser(req);
     return [...(await dailyMixes(authOf(s))), ...blends(s.username, s.name)];
   });
+  app.get('/mix/fresh/waiting', async (req): Promise<WaitingSong[]> => withStates(freshComing(requireUser(req).username)));
   app.get<{ Params: { id: string } }>('/mix/:id', async (req) => {
     const s = requireUser(req);
     return mixTracks(authOf(s), req.params.id, listenbrainzOf(s.username).user);
@@ -298,6 +300,7 @@ export async function apiRoutes(app: FastifyInstance) {
     return { ok: true };
   });
   // The wrong song: another copy, in its place.
+  app.get<{ Params: { id: string } }>('/song/:id/share', async (req) => shareLink(authOf(requireUser(req)), req.params.id));
   app.post<{ Params: { id: string } }>('/song/:id/wrong', async (req) => {
     const s = requireUser(req);
     await wrongSong(authOf(s), s.name, req.params.id);

@@ -34,7 +34,7 @@ window.tunaHello = {
   version: '0.1.0',
   formats: ['mp3', 'aac', 'm4a', 'flac', 'alac', 'wav'],   // what the player plays as-is
   features: ['audio', 'changeServer', 'keepAwake', 'mobileData', 'outputs', 'tunnel', 'update',
-             'downloads', 'sleep', 'haptics', 'cast'],
+             'downloads', 'sleep', 'haptics', 'cast', 'share'],
 }
 ```
 
@@ -73,6 +73,7 @@ converts anything else (the page asks for `f=mp3` or `f=opus` in the stream URL)
 | `changeServer` | — | — |
 | `keepAwake` | `{ on }` (TVs: keep the screen on) | — |
 | `mobileData` | — | `true` on mobile data |
+| `share` | `{ title?, text?, url }`: a link sent on (a song's, a room's), as the page can't over http. Phones: the system's share sheet, with `text` then `url`. Computers: `text url` copied | `'shared'` (the sheet is up) or `'copied'` (the page says so) |
 | `tunnel.status` / `tunnel.save` `{config}` / `tunnel.remove` | | as in Netfish: `{configured, active, problem}` / `""` or what's wrong / — |
 | `update.check` / `update.install` | | `{current, latest, available, canInstall, page}` / — |
 

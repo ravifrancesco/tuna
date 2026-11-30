@@ -70,6 +70,8 @@ export interface Child {
   starred?: string;
   playCount?: number;
   musicBrainzId?: string;
+  /** Its codes (OpenSubsonic), where its tags have them. */
+  isrc?: string[];
 }
 
 export interface AlbumID3 {

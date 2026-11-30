@@ -357,3 +357,51 @@ export async function lbListens(user: string, since: number): Promise<OutsideLis
   }
   return out;
 }
+
+// ---- Deezer: its catalogue is open to all, and song.link knows its songs ---------------------------
+
+/** Letters and digits only, without what's in brackets ("(Remastered 2011)") or after " - ". */
+const plain = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+-\s+.*$|[([].*?[)\]]/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, '');
+
+interface DeezerTrack {
+  id?: number;
+  title: string;
+  artist?: { name?: string };
+  duration?: number;
+}
+
+const deezerKept = keptAnswers<{ id?: number }>('deezer', (v) => (v.id ? 30 * 24 * HOUR : 24 * HOUR));
+
+/** A song's number on Deezer: by its code (ISRC) when there is one, else by artist and title. */
+export async function deezerTrack(s: { artist: string; title: string; isrc?: string; duration?: number }): Promise<number | undefined> {
+  const key = `${s.isrc ?? ''}|${plain(s.artist)}|${plain(s.title)}`;
+  const kept = await deezerKept(key, async () => {
+    if (s.isrc) {
+      const hit = await request<DeezerTrack | undefined>('Deezer', config.deezerUrl, `/track/isrc:${encodeURIComponent(s.isrc)}`).catch(() => undefined);
+      if (hit?.id) return { id: hit.id };
+    }
+    // Deezer's search goes by words: without what's in brackets, after " - ", or ?, ! and quotes.
+    const words = (x: string) => x.replace(/\s+-\s+.*$|[([].*?[)\]]/g, '').replace(/["?!]/g, '').trim();
+    const look = async (q: string) => (await request<{ data?: DeezerTrack[] }>('Deezer', config.deezerUrl, '/search', { query: { q, limit: 10 } }))?.data ?? [];
+    const title = plain(s.title);
+    const artist = plain(s.artist);
+    const sameArtist = (x: DeezerTrack) => {
+      const a = plain(x.artist?.name ?? '');
+      return Boolean(a) && (artist.includes(a) || a.includes(artist));
+    };
+    // The same song by the same artist; else the same title about as long.
+    const pick = (list: DeezerTrack[]) =>
+      list.find((x) => plain(x.title) === title && sameArtist(x)) ??
+      list.find((x) => plain(x.title) === title && s.duration && x.duration && Math.abs(x.duration - s.duration) <= 3);
+    // By artist and title first; that misses some, so then all the words together.
+    const best = pick(await look(`artist:"${words(s.artist)}" track:"${words(s.title)}"`)) ?? pick(await look(`${words(s.artist)} ${words(s.title)}`));
+    return { id: best?.id };
+  });
+  return kept.id;
+}

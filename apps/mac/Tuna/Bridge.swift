@@ -14,7 +14,7 @@ final class Bridge: NSObject, WKScriptMessageHandler {
             "version": version,
             // What AVPlayer plays as-is; the server converts the rest.
             "formats": ["mp3", "aac", "m4a", "alac", "flac", "wav"],
-            "features": ["audio", "changeServer", "downloads", "eq", "outputs", "sleep", "tunnel", "update", "autoUpdate"],
+            "features": ["audio", "changeServer", "downloads", "eq", "outputs", "share", "sleep", "tunnel", "update", "autoUpdate"],
         ]
         let json = { (value: Any) in (try? JSONSerialization.data(withJSONObject: value)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}" }
         let server = json(hello)
@@ -160,6 +160,12 @@ final class Bridge: NSObject, WKScriptMessageHandler {
             ] as [String: Any]
         case "update.auto":
             AutoUpdate.shared.on = args["on"] as? Bool ?? false
+        // A link sent on: copied (the page can't, over http).
+        case "share":
+            let url = args["url"] as? String ?? ""
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString((args["text"] as? String).map { "\($0) \(url)" } ?? url, forType: .string)
+            return "copied"
         case "update.install":
             if release == nil { release = try await Updater.check() }
             guard let found = release else { throw Problem(L("Tuna is up to date")) }

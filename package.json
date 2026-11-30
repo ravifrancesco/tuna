@@ -1,6 +1,6 @@
 {
   "name": "tuna",
-  "version": "0.5.15",
+  "version": "0.5.16",
   "private": true,
   "description": "A Spotify-style front door for a Navidrome + Lidarr home music stack.",
   "license": "MIT",

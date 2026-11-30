@@ -127,6 +127,7 @@ export const api = {
   albumCover: (id: string, file: Blob) => send<{ ok: boolean }>(`/album/${encodeURIComponent(id)}/cover`, file),
   appLog: (device: string, lines: Array<{ at: number; text: string }>) => call<{ ok: boolean }>('POST', '/apps/log', { device, lines }),
   wrongSong: (id: string) => call<{ ok: boolean }>('POST', `/song/${encodeURIComponent(id)}/wrong`),
+  shareLink: (id: string) => call<{ text: string; url: string }>('GET', `/song/${encodeURIComponent(id)}/share`),
   songCover: (id: string, file: Blob) => send<{ ok: boolean }>(`/song/${encodeURIComponent(id)}/cover`, file),
   playlistCover: (id: string, file: Blob) => send<{ ok: boolean }>(`/playlist/${encodeURIComponent(id)}/cover`, file),
   setup: (body: { code: string; navidromeUrl: string; lidarrUrl?: string; lidarrApiKey?: string }) => call<Connections>('POST', '/setup', body),
@@ -158,6 +159,7 @@ export const api = {
   searchWorld: (query: string) => call<SearchResult['world']>('GET', `/search/world${q({ q: query })}`),
   mixes: () => call<Mix[]>('GET', '/mixes'),
   mix: (id: string) => call<Track[]>('GET', `/mix/${encodeURIComponent(id)}`),
+  freshWaiting: () => call<WaitingSong[]>('GET', '/mix/fresh/waiting'),
   lyrics: (id: string) => call<Lyrics>('GET', `/lyrics/${encodeURIComponent(id)}`),
   wave: (id: string) => call<{ peaks: number[] }>('GET', `/wave/${encodeURIComponent(id)}`),
 

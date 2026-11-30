@@ -265,10 +265,13 @@ export function Liked() {
 
 export function Mix() {
   const { id = '' } = useParams();
-  const mix = useQuery({ queryKey: ['mix', id], queryFn: () => api.mix(id), staleTime: 10 * 60_000 });
+  // Fresh catch's songs still on their way show after the ones here; both asked again as they come.
+  const coming = useQuery({ queryKey: ['mix', 'fresh', 'waiting'], queryFn: api.freshWaiting, enabled: id === 'fresh', refetchInterval: (q) => (q.state.data?.length ? 60_000 : false) });
+  const mix = useQuery({ queryKey: ['mix', id], queryFn: () => api.mix(id), staleTime: 10 * 60_000, refetchInterval: id === 'fresh' && coming.data?.length ? 60_000 : false });
   const mixes = useQuery({ queryKey: ['mixes'], queryFn: api.mixes, staleTime: 10 * 60_000 });
   if (mix.isLoading) return <Spinner />;
   const tracks = mix.data ?? [];
+  const waiting = id === 'fresh' ? (coming.data ?? []).map((w) => ({ ...w, after: tracks.length - 1 })) : [];
   const info = mixes.data?.find((m) => m.id === id);
   const named: Record<string, () => string> = { liked: () => t('Liked songs mix'), discover: () => t('Discover'), fresh: () => t('Fresh catch'), unplayed: () => t('Not played yet') };
   const top = Number(/^top-(\d{4})$/.exec(id)?.[1]) || undefined;
@@ -276,9 +279,14 @@ export function Mix() {
   const source = { kind: 'mix' as const, id, title };
   return (
     <div className="page--flush">
-      <Header kind={top ? t('Playlist') : t('Mix')} title={title} meta={info?.subtitle ?? songs(tracks.length)} cover={top ? <TopSongsArt year={top} /> : id === 'fresh' ? <FreshCatchArt /> : <Cover cover={tracks[0]?.cover} size={600} />} />
+      <Header
+        kind={top ? t('Playlist') : t('Mix')}
+        title={title}
+        meta={info?.subtitle ?? `${songs(tracks.length)}${waiting.length ? ` · ${tn(waiting.length, '{n} on its way', '{n} on their way')}` : ''}`}
+        cover={top ? <TopSongsArt year={top} /> : id === 'fresh' ? <FreshCatchArt /> : <Cover cover={tracks[0]?.cover} size={600} />}
+      />
       <PlayActions tracks={tracks} source={source} />
-      <div className="section">{tracks.length ? <TrackList tracks={tracks} source={source} /> : <Empty>{t('Nothing here yet')}</Empty>}</div>
+      <div className="section">{tracks.length || waiting.length ? <TrackList tracks={tracks} waiting={waiting} source={source} /> : <Empty>{t('Nothing here yet')}</Empty>}</div>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 /**
- * A fake Navidrome, Lidarr, slskd, MusicBrainz, Cover Art Archive, LRCLIB, ListenBrainz and
- * Last.fm on port 7701, for developing Tuna without a real server or the internet. Made-up artists
+ * A fake Navidrome, Lidarr, slskd, MusicBrainz, Cover Art Archive, LRCLIB, ListenBrainz, Last.fm
+ * and Deezer on port 7701, for developing Tuna without a real server or the internet. Made-up artists
  * and albums; the music is a soft tune made up on the spot from each song's id (a WAV, so every
  * player plays it); covers are gradients drawn the same way.
  *
@@ -1760,6 +1760,19 @@ function lastfm(q: URLSearchParams, res: http.ServerResponse) {
   return json(res, 200, { similarartists: { artist: similar.slice(0, Number(q.get('limit') ?? 10)).map((x) => ({ name: x.name, mbid: x.mbid, match: '0.8' })) } });
 }
 
+/** Deezer's open catalogue: no codes known; a search finds the song asked for (any title with "nowhere" in it: nothing). */
+function deezer(path: string, q: URLSearchParams, res: http.ServerResponse) {
+  if (path.startsWith('/track/isrc:')) return json(res, 200, { error: { type: 'DataException', message: 'no data', code: 800 } });
+  if (path !== '/search') return json(res, 404, {});
+  const query = q.get('q') ?? '';
+  const artist = /artist:"([^"]*)"/.exec(query)?.[1] ?? '';
+  const title = /track:"([^"]*)"/.exec(query)?.[1] ?? '';
+  if (!title || /nowhere/i.test(title)) return json(res, 200, { data: [], total: 0 });
+  let id = 7;
+  for (const c of `${artist}|${title}`) id = (id * 31 + c.charCodeAt(0)) % 900_000_000;
+  json(res, 200, { data: [{ id: 100_000_000 + id, title, artist: { name: artist }, duration: 200 }], total: 1 });
+}
+
 function lrclib(q: URLSearchParams, res: http.ServerResponse) {
   const t = [...tracks.values()].find((x) => x.title === q.get('track_name') && x.artist === q.get('artist_name'));
   if (!t || hash(t.id) % 2) return json(res, 404, { code: 404, name: 'TrackNotFound', message: 'Failed to find specified track' });
@@ -1794,6 +1807,7 @@ http
         if (path.startsWith('/lrclib/api/get')) return lrclib(q, res);
         if (path.startsWith('/lb/1')) return listenbrainz(path.slice(5), q, req, res);
         if (path.startsWith('/lastfm/')) return lastfm(q, res);
+        if (path.startsWith('/deezer/')) return deezer(path.slice(7), q, res);
         json(res, 404, { error: 'Not in the mock' });
       } catch (err) {
         console.error(err);

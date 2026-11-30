@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CircleArrowDown, Disc3, Flag, Heart, ImageUp, ListEnd, ListPlus, ListStart, Mic2, Plus, Radio, Trash2, X } from 'lucide-react';
+import { CircleArrowDown, Disc3, Flag, Heart, ImageUp, ListEnd, ListPlus, ListStart, Mic2, Plus, Radio, Share2, Trash2, X } from 'lucide-react';
 import type { Track } from '@tuna/shared';
 import { api, ApiError } from '../api';
 import { chooseSquarePicture } from '../lib/pictures';
+import { shareSong } from '../lib/share';
 import { t } from '../i18n';
 import { useLiked } from '../lib/actions';
 import { canDownload, download, removeDownload, useDownload, useOnDevice } from '../lib/downloads';
@@ -193,6 +194,9 @@ export function TrackMenu({ track, onRemove, queueIndex }: { track: Track; onRem
       {canDownload && <DownloadSong track={track} />}
       <Item icon={<Heart size={18} fill={liked ? 'currentColor' : 'none'} />} onClick={toggleLike}>
         {liked ? t('Remove from liked songs') : t('Add to liked songs')}
+      </Item>
+      <Item icon={<Share2 size={18} />} onClick={() => void shareSong(track)}>
+        {t('Share')}
       </Item>
       <Item icon={<ImageUp size={18} />} onClick={() => void giveSongCover(track, () => void qc.invalidateQueries())}>
         {t('Change cover')}

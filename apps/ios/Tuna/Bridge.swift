@@ -14,7 +14,7 @@ enum Bridge {
             // What AVPlayer plays as it is; the server converts anything else.
             "formats": ["mp3", "aac", "m4a", "alac", "flac", "wav"],
             // Haptics: iPhones only (iPads don't vibrate). Away from home: iOS 17 and later.
-            "features": ["audio", "changeServer", "downloads", "eq", "mobileData", "outputs", "sleep"]
+            "features": ["audio", "changeServer", "downloads", "eq", "mobileData", "outputs", "share", "sleep"]
                 + (UIDevice.current.userInterfaceIdiom == .phone ? ["haptics"] : [])
                 + (Tunnel.available ? ["tunnel"] : []),
         ]
@@ -95,6 +95,23 @@ final class BridgeHandler: NSObject, WKScriptMessageHandler {
             }
         case "mobileData":
             return controller.cellular
+        // A link sent on through the share sheet (the page can't, over http).
+        case "share":
+            guard let link = (args["url"] as? String).flatMap(URL.init(string:)) else { throw Problem("url") }
+            var items: [Any] = []
+            if let text = args["text"] as? String { items.append(text) }
+            items.append(link)
+            let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
+            var top: UIViewController = controller
+            while let shown = top.presentedViewController { top = shown }
+            // iPads show it as a bubble: from the middle, without an arrow.
+            if let bubble = sheet.popoverPresentationController {
+                bubble.sourceView = top.view
+                bubble.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
+                bubble.permittedArrowDirections = []
+            }
+            top.present(sheet, animated: true)
+            return "shared"
         case "downloads.add":
             try OfflineStore.shared.add(args)
         case "downloads.remove":

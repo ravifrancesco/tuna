@@ -5,6 +5,7 @@ import { Copy, Share2 } from 'lucide-react';
 import { api } from '../api';
 import { t, tn } from '../i18n';
 import { getMe, useMe } from '../lib/session';
+import { shareLink } from '../lib/share';
 import { endForEveryone, join, leave, myClient, startTogether, useTogether } from '../lib/together';
 import { Item } from './Menu';
 import { Cover, Sheet, toast } from './ui';
@@ -63,11 +64,7 @@ export function TogetherSheetHost() {
   }, []);
   if (!open || !room) return null;
   const link = `${location.origin}/together/${room.id}`;
-  const share = async () => {
-    if (navigator.share) return void navigator.share({ title: t('Play together'), url: link }).catch(() => {});
-    await navigator.clipboard?.writeText(link).catch(() => {});
-    toast(t('Link copied'));
-  };
+  const share = () => void shareLink({ title: t('Play together'), url: link });
   const close = () => setOpen(false);
   return (
     <Sheet title={t('Playing together')} onClose={close}>

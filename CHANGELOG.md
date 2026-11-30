@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.16 (2026-11-30)
+
+**New**
+- **Share a song:** in its menu (and the player's). The link is the song's song.link page, which
+  opens it in whatever the other person uses (Spotify, Apple Music, YouTube…), found through
+  Deezer when you press Share; a song Deezer doesn't have gets a YouTube search. Phones open their
+  share sheet; computers copy it.
+
+**Fixed**
+- **Fresh catch reaches its number:** a song that can't be found makes way for another, and the
+  ones still on their way show in the list, greyed, until they're here.
+- **Play together's link** shares and copies in the apps too.
+
+To update: the server (pull the new image) and every app.
+
 ## 0.5.15 (2026-11-29)
 
 **Fixed**
