@@ -171,7 +171,32 @@ export type Row =
   | { id: string; title: string; kind: 'playlists'; items: Playlist[] }
   | { id: string; title: string; kind: 'mixes'; items: Mix[] }
   | { id: string; title: string; kind: 'world'; items: WorldAlbum[] }
-  | { id: string; title: string; kind: 'worldArtists'; items: WorldArtist[] };
+  | { id: string; title: string; kind: 'worldArtists'; items: WorldArtist[] }
+  | { id: string; title: string; kind: 'net'; items: NetItem[] }
+  | { id: string; title: string; kind: 'reef'; items: ReefArtist[] };
+
+/** Home's "In your net": something someone comes back to, with one fact about it. */
+export interface NetItem {
+  kind: 'liked' | 'playlist' | 'album' | 'mix';
+  /** The playlist's, album's or mix's id ("" for Liked songs). */
+  id: string;
+  title: string;
+  subtitle: string;
+  cover?: string;
+  /** A mix's covers (and a year's top songs: its year). */
+  covers?: string[];
+  top?: number;
+  /** Its download's id, for the mark when it's on the device. */
+  download?: string;
+}
+
+/** Home's reef: an artist and how long someone listened to them lately. */
+export interface ReefArtist {
+  id: string;
+  name: string;
+  cover?: string;
+  seconds: number;
+}
 
 export type StatsPeriod = 'week' | 'month' | 'year' | 'all';
 
@@ -510,8 +535,9 @@ export interface LastPlayed {
   source?: unknown;
   /** When it last played (ms since 1970, the server's clock). */
   at: number;
-  /** The device it played on. */
+  /** The device it played on, and its name ("iPhone"). */
   device: string;
+  deviceName?: string;
 }
 
 /** One of someone's devices with Tuna open, as the others see it. */

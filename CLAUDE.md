@@ -56,6 +56,10 @@ Notes for anyone (person or AI assistant) working on Tuna's code.
   made ready ahead at the sizes cards and lists use (`server/src/services/covers.ts`). The page keeps
   what Home, the library and recent pages showed on the device, per person (`web/src/lib/keep.ts`),
   so it opens on them at once.
+- **Home** (`server/src/services/home.ts`, `web/src/components/HomeParts.tsx`): today's catch (the mixes,
+  on a looping curve), In your net (where you left off and what you played from, kept by
+  `server/src/services/devices.ts`), New for you, the reef (time listened per artist), your years,
+  something different. Each person's Home is kept on disk and built again in the background.
 
 ## Conventions
 

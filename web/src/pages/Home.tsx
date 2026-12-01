@@ -2,8 +2,7 @@ import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Activity } from 'lucide-react';
 import { api } from '../api';
-import { HomeRow } from '../components/Cards';
-import { HomeHero } from '../components/HomeHero';
+import { CatchFlow, Different, Net, NewForYou, Reef, Years } from '../components/HomeParts';
 import { useOnItsWay } from '../components/Nav';
 import { ProfileButton } from '../components/Profile';
 import { TogetherRow } from '../components/Together';
@@ -17,6 +16,7 @@ export function Home() {
   if (home.isLoading) return <Spinner />;
   if (!home.data) return <Empty>{t("Couldn't load your music")}</Empty>;
   const { greeting, rows } = home.data;
+  const by = Object.fromEntries(rows.map((r) => [r.id, r])) as Partial<Record<string, (typeof rows)[number]>>;
   return (
     <div className="page">
       <div className="home-head">
@@ -32,10 +32,13 @@ export function Home() {
         </div>
       </div>
       <TogetherRow />
-      <HomeHero home={home.data} />
-      {rows.map((row) => (
-        <HomeRow key={row.id} row={row} liked={home.data.liked} />
-      ))}
+      {/* Today's catch, what you come back to, what's new, your artists, your years, something different. */}
+      {by.catch?.kind === 'mixes' && <CatchFlow title={by.catch.title} mixes={by.catch.items} />}
+      {by.net?.kind === 'net' && <Net title={by.net.title} items={by.net.items} />}
+      <NewForYou title={t('New for you')} newest={by.newest?.kind === 'albums' ? by.newest.items : []} discover={by.discover?.kind === 'world' ? by.discover.items : []} />
+      {by.reef?.kind === 'reef' && <Reef title={by.reef.title} artists={by.reef.items} />}
+      {by.top?.kind === 'mixes' && <Years title={by.top.title} years={by.top.items} />}
+      {by.random?.kind === 'albums' && <Different title={by.random.title} albums={by.random.items} />}
       {!rows.length && <Empty>{t('Your library is empty')}</Empty>}
     </div>
   );

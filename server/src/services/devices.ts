@@ -87,6 +87,45 @@ const saveLasts = () =>
 
 export const lastPlayed = (username: string): LastPlayed | null => loadLasts()[username] ?? null;
 
+// What each person played from lately (an album, a playlist, a mix, Liked songs), newest first: Home's "In your net".
+export interface PlayedFrom {
+  kind: 'album' | 'playlist' | 'mix' | 'liked';
+  id: string;
+  title: string;
+  at: number;
+}
+const FROM = () => path.join(config.dataDir, 'played-from.json');
+let froms: Record<string, PlayedFrom[]> | undefined;
+const loadFroms = () => {
+  if (!froms) {
+    try {
+      froms = JSON.parse(fs.readFileSync(FROM(), 'utf8')) as Record<string, PlayedFrom[]>;
+    } catch {
+      froms = {};
+    }
+  }
+  return froms;
+};
+let fromTimer: NodeJS.Timeout | undefined;
+function playedFrom(username: string, source: unknown) {
+  const s = source as { kind?: string; id?: string; title?: string } | undefined;
+  if (!s || !['album', 'playlist', 'mix', 'liked'].includes(s.kind ?? '')) return;
+  const id = s.kind === 'liked' ? '' : String(s.id ?? '');
+  if (s.kind !== 'liked' && !id) return;
+  const list = loadFroms()[username] ?? [];
+  if (list[0]?.kind === s.kind && list[0].id === id) return void (list[0].at = Date.now());
+  loadFroms()[username] = [{ kind: s.kind as PlayedFrom['kind'], id, title: String(s.title ?? ''), at: Date.now() }, ...list.filter((x) => !(x.kind === s.kind && x.id === id))].slice(0, 12);
+  fromTimer ??= setTimeout(() => {
+    fromTimer = undefined;
+    try {
+      writeJson(FROM(), loadFroms());
+    } catch {
+      /* next time */
+    }
+  }, 3000);
+}
+export const playedFromLately = (username: string): PlayedFrom[] => loadFroms()[username] ?? [];
+
 /**
  * Where the phone apps' player is, out of sight (their page can't say): the song (one of the queue
  * kept), where in it, and whether it plays. The device it plays on, still listed, shows it too.
@@ -116,9 +155,10 @@ export function report(s: Session, id: string, state: { playing: boolean; index:
   // Playing, or just stopped (where it paused): where this person left off. Opening Tuna with the
   // last queue isn't.
   if ((state.playing || wasPlaying) && d.queue.length && state.index >= 0) {
-    loadLasts()[s.username] = { queue: d.queue.slice(0, 500), index: state.index, position: state.position, source: state.source, at: Date.now(), device: id };
+    loadLasts()[s.username] = { queue: d.queue.slice(0, 500), index: state.index, position: state.position, source: state.source, at: Date.now(), device: id, deviceName: d.name };
     saveLasts();
   }
+  if (state.playing) playedFrom(s.username, state.source);
   // Playing now, or until now: when it last played (opening Tuna somewhere isn't playing there).
   const played = state.playing || d.playing ? Date.now() : d.played;
   Object.assign(d, { playing: state.playing, index: state.index, position: state.position, at: Date.now(), played, source: state.source, track: d.queue[state.index] });

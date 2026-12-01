@@ -135,6 +135,13 @@ const IT: Record<string, string> = {
   'Your most played': 'I tuoi più ascoltati',
   'Your artists': 'I tuoi artisti',
   'Something different': 'Qualcosa di diverso',
+  "Today's catch": 'La pesca del giorno',
+  'In your net': 'Nella tua rete',
+  'The reef': 'La barriera',
+  'Your years': 'I tuoi anni',
+  'By {name}': 'Di {name}',
+  '{n} song': '{n} brano',
+  '{n} songs': '{n} brani',
   'Daily Mix {n}': 'Daily Mix {n}',
   '{a}, {b} and more': '{a}, {b} e altri',
 

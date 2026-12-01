@@ -92,6 +92,19 @@ const trackOf = (l: Line): Track => ({ id: l.id, title: l.title, artist: l.artis
 
 const DAYS: Record<StatsPeriod, number> = { week: 7, month: 30, year: 365, all: Infinity };
 
+/** The artists someone listened to most lately, by time (Home's reef). */
+export function artistTime(username: string, days = 30, n = 9): Array<{ id: string; name: string; cover: string; seconds: number }> {
+  const from = Date.now() - days * 86_400_000;
+  const by = new Map<string, { id: string; name: string; cover: string; seconds: number }>();
+  for (const l of linesOf(username)) {
+    if (l.at < from || !l.artistId) continue;
+    const a = by.get(l.artistId) ?? { id: l.artistId, name: l.artist, cover: `ar-${l.artistId}`, seconds: 0 };
+    a.seconds += l.sec;
+    by.set(l.artistId, a);
+  }
+  return [...by.values()].sort((a, b) => b.seconds - a.seconds).slice(0, n);
+}
+
 export function listeningStats(username: string, period: StatsPeriod): ListeningStats {
   const all = linesOf(username);
   const from = Date.now() - DAYS[period] * 86_400_000;

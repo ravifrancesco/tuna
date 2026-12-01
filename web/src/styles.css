@@ -3655,6 +3655,242 @@ html.tv .track:focus-within {
   }
 }
 
+/* ---- Home: today's catch, in its tinted box -------------------------------------------------------- */
+.catch {
+  --card: clamp(160px, 44vw, 250px);
+  position: relative;
+  margin: 0 0 32px;
+  padding: 22px 16px 22px;
+  border-radius: 26px;
+  background-color: var(--tint, #3b2d63);
+  transition: background-color 0.6s;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+  text-align: center;
+}
+.catch::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(170deg, rgba(15, 13, 23, 0) 0%, rgba(15, 13, 23, 0.78) 92%);
+  pointer-events: none;
+}
+.catch > * {
+  position: relative;
+}
+.catch__stage {
+  height: calc(var(--card) + 4px);
+  perspective: 900px;
+  touch-action: pan-y;
+  cursor: grab;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.catch__stage:active {
+  cursor: grabbing;
+}
+.catch__stage:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent-light);
+  border-radius: 14px;
+}
+.catch__card {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--card);
+  margin-left: calc(var(--card) / -2);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  will-change: transform, filter;
+  backface-visibility: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+.catch__card .cover {
+  border-radius: 14px !important;
+  pointer-events: none;
+}
+.catch__dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 16px 0 6px;
+}
+.catch__dots i {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.22);
+  transition: width 0.25s, background 0.25s;
+}
+.catch__dots i.on {
+  width: 18px;
+  background: var(--accent-light);
+}
+.catch__title {
+  display: block;
+  font-size: clamp(26px, 3.4vw, 44px);
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  margin: 6px 0 6px;
+}
+.catch .hero-feature__sub {
+  margin-bottom: 16px;
+}
+.catch .hero-feature__actions {
+  justify-content: center;
+}
+
+/* Home's sections: no rows that scroll sideways, grids and lists instead. */
+.home-sec {
+  margin-bottom: 32px;
+}
+.home-sec__note {
+  color: var(--muted);
+  font-size: 12px;
+}
+.home-grid {
+  display: grid;
+  gap: 16px;
+}
+.home-grid--four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.home-grid--three {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+@media (max-width: 899px) {
+  .home-grid {
+    gap: 12px;
+  }
+  .home-grid--four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-grid--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* In your net. */
+.net {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 16px;
+}
+@media (max-width: 899px) {
+  .net {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.net__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px;
+  margin: 0 -8px;
+  border-radius: 10px;
+  text-align: left;
+  transition: background 0.15s;
+}
+.net__item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.net__item > .cover {
+  width: 52px;
+  flex: none;
+  border-radius: 6px;
+}
+.net__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.net__text b,
+.net__text small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.net__text b {
+  font-weight: 700;
+}
+.net__text small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.net__bar {
+  display: block;
+  width: 140px;
+  height: 3px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.net__bar span {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent-light);
+}
+
+/* The reef: artists as bubbles, by the time listened. */
+.reef {
+  position: relative;
+}
+.reef__fish {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #2a2540 center / cover no-repeat;
+  color: #fff;
+  text-align: center;
+  line-height: 1.2;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+  animation: reef-bob 6s ease-in-out infinite;
+}
+.reef__fish::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 55%, rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.55));
+}
+.reef__fish b,
+.reef__fish small {
+  position: relative;
+  padding: 0 6px;
+}
+.reef__fish b {
+  font-size: 12px;
+  font-weight: 800;
+}
+.reef__fish small {
+  font-size: 11px;
+}
+@keyframes reef-bob {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reef__fish {
+    animation: none;
+  }
+  .catch {
+    transition: none;
+  }
+}
+
 /* Floating players' shared bits. */
 .float__play {
   width: 44px;

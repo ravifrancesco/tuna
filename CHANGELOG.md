@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.6.0 (2026-11-30)
+
+**New**
+- **A new Home:**
+  - **Today's catch:** the mixes made for you (Fresh catch first, your Daily mixes, Not played yet, the
+    Liked songs mix, Blends) as covers on a curve that goes round, in a box that takes the colour of
+    the one in the middle. Drag or flick through them, tap one to bring it to the middle, tap the
+    middle one to open it.
+  - **In your net:** where you paused on another device (with how far in), Liked songs, and what you
+    played from lately, each with one fact and the download mark.
+  - **New for you:** albums new in the library and suggestions with Get.
+  - **The reef:** your artists as bubbles, sized by the time you listened this month.
+  - **Your years**, then **Something different**. No rows that scroll sideways.
+- **Downloads keep up:** a downloaded playlist, Liked songs, album or Fresh catch gets its new songs
+  (and drops the ones that left) as the app opens or comes back. Fresh catch, Not played yet and your
+  years can be downloaded, so a downloaded Fresh catch is the new week's every Monday.
+
+To update: the server (pull the new image).
+
 ## 0.5.21 (2026-11-30)
 
 **Changed**

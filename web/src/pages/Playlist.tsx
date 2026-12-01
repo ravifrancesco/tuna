@@ -285,7 +285,12 @@ export function Mix() {
         meta={info?.subtitle ?? `${songs(tracks.length)}${waiting.length ? ` · ${tn(waiting.length, '{n} on its way', '{n} on their way')}` : ''}`}
         cover={top ? <TopSongsArt year={top} /> : id === 'fresh' ? <FreshCatchArt /> : <Cover cover={tracks[0]?.cover} size={600} />}
       />
-      <PlayActions tracks={tracks} source={source} />
+      <PlayActions
+        tracks={tracks}
+        source={source}
+        // Fresh catch, Not played yet and a year's top songs stay put for a while: they can be downloaded (and keep up).
+        want={id === 'fresh' || id === 'unplayed' || top ? { id: `mix:${id}`, kind: 'playlist', title, subtitle: info?.subtitle, cover: tracks[0]?.cover, tracks } : undefined}
+      />
       <div className="section">{tracks.length || waiting.length ? <TrackList tracks={tracks} waiting={waiting} source={source} /> : <Empty>{t('Nothing here yet')}</Empty>}</div>
     </div>
   );
