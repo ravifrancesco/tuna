@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.2 (2026-12-01)
+
+**Fixed**
+- **An album you don't have, on phones:** each song's Get (+) is on its own row again, not on the
+  song below.
+
+To update: the server (pull the new image).
+
 ## 0.6.1 (2026-12-01)
 
 **Fixed**

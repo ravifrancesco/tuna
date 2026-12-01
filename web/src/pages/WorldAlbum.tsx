@@ -52,7 +52,6 @@ export function WorldAlbum() {
                   </span>
                 </div>
               </div>
-              <div />
               <div className="track__get">
                 <SongGet song={{ title: x.title, artist: a.artist }} get={x.get} album={a.title} />
               </div>
