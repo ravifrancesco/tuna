@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUpDown, Check, CircleArrowDown, FileUp, Plus } from 'lucide-react';
@@ -7,6 +7,7 @@ import { AlbumCard, ArtistCard, PlaylistCard } from '../components/Cards';
 import { ImportFiles } from '../components/ImportFiles';
 import { Item, pickPlaylist, showMenu } from '../components/Menu';
 import { Empty, LikedCover, Spinner } from '../components/ui';
+import { VirtualGrid } from '../components/VirtualGrid';
 import { locale, t, tn } from '../i18n';
 import { canDownload } from '../lib/downloads';
 
@@ -58,8 +59,21 @@ export function Library() {
   };
   const lists = useQuery({ queryKey: ['playlists'], queryFn: api.playlists, enabled: show === 'playlists' });
   const liked = useQuery({ queryKey: ['liked'], queryFn: api.liked, enabled: show === 'playlists' });
-  const albums = useQuery({ queryKey: ['albums', sorts.albums], queryFn: () => api.albums(sorts.albums, 0, 500), enabled: show === 'albums' });
+  // Every album, 500 at a time (the server's most in one go).
+  const albums = useQuery({
+    queryKey: ['albums', sorts.albums],
+    queryFn: async () => {
+      const all = [];
+      for (let offset = 0; ; offset += 500) {
+        const page = await api.albums(sorts.albums, offset, 500);
+        all.push(...page);
+        if (page.length < 500) return all;
+      }
+    },
+    enabled: show === 'albums',
+  });
   const artists = useQuery({ queryKey: ['artists'], queryFn: api.artists, enabled: show === 'artists' });
+  const sortedArtists = useMemo(() => [...(artists.data ?? [])].sort((a, b) => (sorts.artists === 'albums' && (b.albumCount ?? 0) - (a.albumCount ?? 0)) || byName(a, b)), [artists.data, sorts.artists]);
 
   const view = (value: Show, label: string) => (
     <button role="tab" aria-selected={show === value} className={show === value ? 'on' : ''} onClick={() => setParams({ show: value }, { replace: true })}>
@@ -144,11 +158,7 @@ export function Library() {
           {albums.isLoading ? (
             <Spinner />
           ) : albums.data?.length ? (
-            <div className="grid">
-              {albums.data.map((a) => (
-                <AlbumCard key={a.id} album={a} />
-              ))}
-            </div>
+            <VirtualGrid items={albums.data} keyOf={(a) => a.id} render={(a) => <AlbumCard album={a} />} />
           ) : (
             <Empty>{t('No albums yet')}</Empty>
           )}
@@ -159,13 +169,7 @@ export function Library() {
         (artists.isLoading ? (
           <Spinner />
         ) : artists.data?.length ? (
-          <div className="grid">
-            {[...artists.data]
-              .sort((a, b) => (sorts.artists === 'albums' && (b.albumCount ?? 0) - (a.albumCount ?? 0)) || byName(a, b))
-              .map((a) => (
-                <ArtistCard key={a.id} artist={a} />
-              ))}
-          </div>
+          <VirtualGrid items={sortedArtists} keyOf={(a) => a.id} render={(a) => <ArtistCard artist={a} />} />
         ) : (
           <Empty>{t('No artists yet')}</Empty>
         ))}

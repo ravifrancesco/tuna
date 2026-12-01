@@ -342,11 +342,31 @@ const spent = (s: number) => (s >= 3600 ? t('{n} h', { n: String(Math.round(s / 
 
 /**
  * Someone's artists as bubbles, each one's area by the time they listened this month: packed from the
- * top, the biggest first, gently bobbing. Tap one for the artist.
+ * top, the biggest first. They bob gently for ten seconds or so as the reef comes on screen, then keep
+ * still (a page that keeps moving keeps the screen busy). Tap one for the artist.
  */
 export function Reef({ title, artists }: { title: string; artists: ReefArtist[] }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
+  const [alive, setAlive] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    let timer = 0;
+    const io = new IntersectionObserver(([seen]) => {
+      if (!seen?.isIntersecting || timer) return;
+      setAlive(true);
+      timer = window.setTimeout(() => {
+        setAlive(false);
+        timer = 0;
+      }, 10_500);
+    });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, []);
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -374,7 +394,7 @@ export function Reef({ title, artists }: { title: string; artists: ReefArtist[] 
   const height = Math.max(0, ...placed.map((p) => p.y + p.r)) + 8;
   return (
     <HomeSection title={title} extra={<span className="home-sec__note">{t('Time listened this month')}</span>}>
-      <div className="reef" ref={box} style={{ height }}>
+      <div className={`reef ${alive ? 'reef--alive' : ''}`} ref={box} style={{ height }}>
         {placed.map((p, k) => (
           <Link
             key={p.id}

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.1 (2026-12-01)
+
+**Fixed**
+- **Albums and Artists in your library scroll smoothly**, however big the library: only the cards
+  near the screen are drawn. Albums shows every album (it stopped at 500).
+- **The reef keeps still:** its bubbles bob for ten seconds or so as it comes on screen, then stop,
+  so Home doesn't keep the screen busy.
+
+To update: the server (pull the new image).
+
 ## 0.6.0 (2026-11-30)
 
 **New**

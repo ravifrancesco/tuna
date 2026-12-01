@@ -79,7 +79,7 @@ Notes for anyone (person or AI assistant) working on Tuna's code.
 - Go (`brew install go`) for the Android, Mac, Windows and iPhone builds: each builds the tunnel for itself.
 - `npm run dev:mock` runs the mock services (:7701), the server against them (:7778) and the web
   dev server (:5174). Mock users: demo/demo, sam/sam, admin/admin. Lidarr's fake downloads take
-  `MOCK_GET_SECONDS` (40); `MOCK_EMPTY_LIBRARY=1` starts with nothing in the library, as a new install.
+  `MOCK_GET_SECONDS` (40); `MOCK_EMPTY_LIBRARY=1` starts with nothing in the library, as a new install; `MOCK_BIG=<n>` adds n artists with 3 albums each (a big library, for measuring).
   The fake slskd: `MOCK_SLSKD_EMPTY=1` (every search finds nothing), `MOCK_SLSKD_FAIL=<peer>` (that
   peer's downloads fail), `MOCK_SLSKD_MOVE_SECONDS` (2: how long a finished download takes to reach
   slskd's downloads folder, as in slskd), `MOCK_SLSKD_REFUSE=<peer,…>` (they refuse to send),

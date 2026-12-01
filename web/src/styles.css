@@ -868,6 +868,10 @@ html.tv .mobile-only {
   grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
   gap: 18px;
 }
+/* Drawn a few rows at a time: every row the same height. */
+.grid--virtual .card__sub {
+  -webkit-line-clamp: 1;
+}
 @media (max-width: 899px) {
   .grid {
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
@@ -3857,7 +3861,10 @@ html.tv .track:focus-within {
   line-height: 1.2;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
-  animation: reef-bob 6s ease-in-out infinite;
+}
+/* Twice up and down as it comes on screen (about ten seconds), then still. */
+.reef--alive .reef__fish {
+  animation: reef-bob 5s ease-in-out 2;
 }
 .reef__fish::before {
   content: '';
@@ -3883,7 +3890,7 @@ html.tv .track:focus-within {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .reef__fish {
+  .reef--alive .reef__fish {
     animation: none;
   }
   .catch {

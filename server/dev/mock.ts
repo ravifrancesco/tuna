@@ -7,7 +7,7 @@
  *   Users: demo/demo (admin), sam/sam, admin/admin (admin). Lidarr key: mock-lidarr-key.
  *   slskd (at /slskd) key: mock-slskd-key.
  *   MOCK_GET_SECONDS (default 40): how long a Get takes to "download" (a song from slskd: 8).
- *   MOCK_EMPTY_LIBRARY=1: nothing in the library yet, as a new install.
+ *   MOCK_EMPTY_LIBRARY=1: nothing in the library yet, as a new install. MOCK_BIG=<n>: n more artists, 3 albums each.
  *   MOCK_SLSKD_EMPTY=1: Soulseek finds nothing. MOCK_SLSKD_FAIL=<user>: that peer's downloads fail.
  *   MOCK_SLSKD_REFUSE=<user,…>: those peers refuse to send. MOCK_SLSKD_STUCK=<user,…>: their queues never move.
  *   MOCK_MUSIC_DIR (default tuna-mock-music in the temp folder): Lidarr's music folder, a real one: files
@@ -243,6 +243,25 @@ for (const [ai, a] of ARTISTS.entries()) {
         lidarrId: nextLidarrTrack++,
         fileId: inLibrary ? nextTrackFile++ : undefined,
       };
+      album.tracks.push(t);
+      tracks.set(t.id, t);
+    }
+    artist.albums.push(album);
+    albums.set(id, album);
+  }
+  artists.push(artist);
+}
+// A big library (MOCK_BIG=<artists>): that many more artists, three albums of two songs each, all here;
+// for measuring pages with thousands of albums.
+for (let b = 0; b < Number(process.env.MOCK_BIG ?? 0); b++) {
+  const r = rng(`big:${b}`);
+  const artist: MArtist = { id: `arb${b + 1}`, name: `${pick(r, WORDS_A)} ${pick(r, WORDS_B)} ${b + 1}`, genre: 'Indie', mbid: uuid(`artist:big:${b}`), inLibrary: true, albums: [] };
+  for (let n = 0; n < 3; n++) {
+    const id = `alb${b + 1}-${n + 1}`;
+    const name = `${pick(r, WORDS_A)} ${pick(r, WORDS_B)}`;
+    const album: MAlbum = { id, name, artistId: artist.id, artist: artist.name, year: 2000 + Math.floor(r() * 25), genre: 'Indie', mbid: uuid(`album:big:${b}:${n}`), type: 'Album', inLibrary: true, created: new Date(Date.now() - Math.floor(r() * 900) * 86400_000).toISOString(), tracks: [], lidarrId: nextLidarrAlbum++ };
+    for (let s = 0; s < 2; s++) {
+      const t: MTrack = { id: `${id}-t${s + 1}`, title: `${pick(r, SONG_A)} ${pick(r, SONG_B)}`, albumId: id, album: name, artistId: artist.id, artist: artist.name, track: s + 1, disc: 1, year: album.year, genre: 'Indie', duration: 140 + Math.floor(r() * 160), mbid: uuid(`rec:big:${b}:${n}:${s}`), hasLyrics: false, lidarrId: nextLidarrTrack++, fileId: nextTrackFile++ };
       album.tracks.push(t);
       tracks.set(t.id, t);
     }
