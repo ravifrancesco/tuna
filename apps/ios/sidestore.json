@@ -17,21 +17,21 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.5.21",
+          "version": "0.6.0",
           "buildVersion": "1",
           "date": "2026-11-30",
-          "localizedDescription": "Changed\n- Where you left off, from the phone in your pocket too: with Tuna out of sight or the screen locked, the iPhone and Android apps tell the server which song is playing and where (as songs change or pause, and every 15 s), so another device picks up from there.\n\nTo update: the server (pull the new image) and the iPhone and Android apps.",
-          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.21/Tuna-ios.ipa",
-          "size": 4729844,
-          "sha256": "60e9b284c1be946c422074c7c1715f5ce88a517f5b75998bb9727cc56d998d4d",
+          "localizedDescription": "New\n- A new Home: - Today's catch: the mixes made for you (Fresh catch first, your Daily mixes, Not played yet, the Liked songs mix, Blends) as covers on a curve that goes round, in a box that takes the colour of the one in the middle. Drag or flick through them, tap one to bring it to the middle, tap the middle one to open it. - In your net: where you paused on another device (with how far in), Liked songs, and what you played from lately, each with one fact and the download mark. - New for you: albums new in the library and suggestions with Get. - The reef: your artists as bubbles, sized by the time you listened this month. - Your years, then Something different. No rows that scroll sideways.\n- Downloads keep up: a downloaded playlist, Liked songs, album or Fresh catch gets its new songs (and drops the ones that left) as the app opens or comes back. Fresh catch, Not played yet and your years can be downloaded, so a downloaded Fresh catch is the new week's every Monday.\n\nTo update: the server (pull the new image).",
+          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.0/Tuna-ios.ipa",
+          "size": 4729838,
+          "sha256": "cffafe7d73fdf1f3bbf012345ca1aac1615b954edb97def41b5657e08bbbe49d",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.5.21",
+      "version": "0.6.0",
       "versionDate": "2026-11-30",
-      "versionDescription": "Changed\n- Where you left off, from the phone in your pocket too: with Tuna out of sight or the screen locked, the iPhone and Android apps tell the server which song is playing and where (as songs change or pause, and every 15 s), so another device picks up from there.\n\nTo update: the server (pull the new image) and the iPhone and Android apps.",
-      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.5.21/Tuna-ios.ipa",
-      "size": 4729844,
+      "versionDescription": "New\n- A new Home: - Today's catch: the mixes made for you (Fresh catch first, your Daily mixes, Not played yet, the Liked songs mix, Blends) as covers on a curve that goes round, in a box that takes the colour of the one in the middle. Drag or flick through them, tap one to bring it to the middle, tap the middle one to open it. - In your net: where you paused on another device (with how far in), Liked songs, and what you played from lately, each with one fact and the download mark. - New for you: albums new in the library and suggestions with Get. - The reef: your artists as bubbles, sized by the time you listened this month. - Your years, then Something different. No rows that scroll sideways.\n- Downloads keep up: a downloaded playlist, Liked songs, album or Fresh catch gets its new songs (and drops the ones that left) as the app opens or comes back. Fresh catch, Not played yet and your years can be downloaded, so a downloaded Fresh catch is the new week's every Monday.\n\nTo update: the server (pull the new image).",
+      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.0/Tuna-ios.ipa",
+      "size": 4729838,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
