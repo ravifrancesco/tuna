@@ -17,21 +17,21 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.6.1",
+          "version": "0.6.2",
           "buildVersion": "1",
           "date": "2026-12-01",
-          "localizedDescription": "Fixed\n- Albums and Artists in your library scroll smoothly, however big the library: only the cards near the screen are drawn. Albums shows every album (it stopped at 500).\n- The reef keeps still: its bubbles bob for ten seconds or so as it comes on screen, then stop, so Home doesn't keep the screen busy.\n\nTo update: the server (pull the new image).",
-          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.1/Tuna-ios.ipa",
-          "size": 4729837,
-          "sha256": "1386c58453e97e8cc4ef4c26061a09a9f1db960400d68ee17729f041a575a3ce",
+          "localizedDescription": "Fixed\n- An album you don't have, on phones: each song's Get (+) is on its own row again, not on the song below.\n\nTo update: the server (pull the new image).",
+          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.2/Tuna-ios.ipa",
+          "size": 4729836,
+          "sha256": "e932772a190693a46a617fa87bf98c3c714c26e4528f024076eff587e264312f",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.6.1",
+      "version": "0.6.2",
       "versionDate": "2026-12-01",
-      "versionDescription": "Fixed\n- Albums and Artists in your library scroll smoothly, however big the library: only the cards near the screen are drawn. Albums shows every album (it stopped at 500).\n- The reef keeps still: its bubbles bob for ten seconds or so as it comes on screen, then stop, so Home doesn't keep the screen busy.\n\nTo update: the server (pull the new image).",
-      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.1/Tuna-ios.ipa",
-      "size": 4729837,
+      "versionDescription": "Fixed\n- An album you don't have, on phones: each song's Get (+) is on its own row again, not on the song below.\n\nTo update: the server (pull the new image).",
+      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.2/Tuna-ios.ipa",
+      "size": 4729836,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
