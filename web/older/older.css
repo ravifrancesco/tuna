@@ -32,7 +32,3 @@
 .cover--grid > img:nth-child(n + 3) {
   top: 50%;
 }
-/* Now Playing's cover: what's left of a TV's height. */
-.now__left > .cover {
-  max-width: 330px;
-}

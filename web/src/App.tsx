@@ -11,6 +11,7 @@ import { Sidebar, Tabs } from "./components/Nav";
 import { NowPlaying } from "./components/NowPlaying";
 import { TvPlayer, useTvScreensaver } from "./components/TvPlayer";
 import { MiniPlayer } from "./components/PlayerBar";
+import { tvPage } from "./lib/tv";
 import { shouldShowSplash, Splash } from "./components/Splash";
 import { JoinRoom, TogetherSheetHost } from "./components/Together";
 import { SleepSheetHost } from "./components/Sleep";
@@ -60,8 +61,15 @@ function Shell() {
   const close = useCallback(() => setNow(undefined), []);
   const open = (tab?: "lyrics" | "queue") => setNow({ tab });
   // Going somewhere from the sidebar shows that page.
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
   useEffect(() => setNow(undefined), [pathname]);
+  // TVs: focus goes to each page as it opens, and playing something opens the player.
+  useEffect(() => tvPage(key), [key]);
+  useEffect(() => {
+    const player = () => setNow({});
+    window.addEventListener("tuna:player", player);
+    return () => window.removeEventListener("tuna:player", player);
+  }, []);
   useNextReady();
   useTvScreensaver(Boolean(now), () => setNow({ asleep: true }));
   return (
@@ -90,7 +98,7 @@ function Shell() {
             <Route path="*" element={<Empty>{t("Not found")}</Empty>} />
           </Routes>
         </main>
-        {!now && <PillPlayer onOpen={open} />}
+        {!now && !isTV && <PillPlayer onOpen={open} />}
         {now && !isTV && <NowPlaying tab={now.tab} onClose={close} />}
       </div>
       {now && isTV && <TvPlayer asleep={now.asleep} onClose={close} />}

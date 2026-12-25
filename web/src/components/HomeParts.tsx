@@ -9,6 +9,8 @@ import { deviceId } from '../lib/devices';
 import { follow, usePlayer, type Source } from '../lib/player';
 import { coverUrl } from '../lib/session';
 import { useTint } from '../lib/tint';
+import { isTV } from '../lib/native';
+import { openTvPlayer } from '../lib/tv';
 import { AlbumCard, MixCard, playMix, playPlaylist, WorldAlbumCard } from './Cards';
 import { DownloadedWhole } from './DownloadButton';
 import { Cover, LikedCover, MixArt } from './ui';
@@ -219,6 +221,9 @@ export function CatchFlow({ mixes, title }: { mixes: Mix[]; title: string }) {
         onPointerUp={up}
         onPointerCancel={up}
         onKeyDown={(e) => {
+          // On a TV the arrows turn it, and left from the first one goes on to the menu.
+          if (isTV && (e.key === 'ArrowRight' || (e.key === 'ArrowLeft' && at > 0))) (e.preventDefault(), e.stopPropagation());
+          else if (isTV && e.key === 'ArrowLeft') return;
           if (e.key === 'ArrowRight') (touched.current = true), go(Math.round(pos.current) + 1);
           else if (e.key === 'ArrowLeft') (touched.current = true), go(Math.round(pos.current) - 1);
           else if (e.key === 'Enter') navigate(mixLink(mix));
@@ -270,7 +275,7 @@ function PickUp() {
   const where = l.device !== deviceId && l.deviceName ? t('Paused at {time} on {device}', { time: clock(l.position), device: l.deviceName }) : t('Paused at {time}', { time: clock(l.position) });
   const share = song.duration ? Math.min(100, (l.position / song.duration) * 100) : 0;
   return (
-    <button className="net__item" onClick={() => follow(l.queue, l.index, l.position, true, l.source as Source)}>
+    <button className="net__item" onClick={() => (follow(l.queue, l.index, l.position, true, l.source as Source), openTvPlayer())}>
       <Cover cover={song.cover} size={100} />
       <span className="net__text">
         <b>{song.title}</b>

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.6.5 (2026-12-25)
+
+**New**
+- **TVs, made for the remote:** the sidebar is a strip of icons that opens when you go left to it, with
+  what's playing first in it. Playing something opens the player.
+- **A new highlight on TVs:** buttons turn white and covers get a white frame, instead of the purple
+  squares.
+- **Lyrics on the TV** keep what's being sung in the middle and move gently. Lines that go by quickly
+  are shown two at a time.
+
+**Changed**
+- **The TV player fills the screen** when its controls go, and makes room for them when they're back.
+
+**Fixed**
+- **The remote goes where you'd expect:** left and right stay in the row, up and down go one row at a
+  time, each page starts on its first cover or Play, and Back returns to where you were.
+- On TVs: Back closes an open menu, menus open next to their button, and no scroll bars.
+
+To update: the server (pull the new image).
+
 ## 0.6.4 (2026-12-25)
 
 **New**

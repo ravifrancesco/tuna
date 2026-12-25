@@ -26,7 +26,9 @@ export function showMenu(e: React.MouseEvent | { clientX: number; clientY: numbe
     e.preventDefault();
     e.stopPropagation();
   }
-  openMenu?.({ x: e.clientX, y: e.clientY, content });
+  // Opened with the remote or the keyboard: at the button, not the pointer.
+  const at = 'detail' in e && e.detail === 0 && e.type === 'click' ? e.currentTarget.getBoundingClientRect() : undefined;
+  openMenu?.({ x: at ? at.left : e.clientX, y: at ? at.bottom : e.clientY, content });
 }
 export const closeMenu = () => openMenu?.(undefined);
 

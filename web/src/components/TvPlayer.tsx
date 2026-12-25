@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown } from 'lucide-react';
 import { api } from '../api';
 import { locale, t } from '../i18n';
 import { getShown, seekShown, useRemote, useShown } from '../lib/devices';
@@ -44,7 +43,7 @@ export function useTvScreensaver(shown: boolean, open: () => void) {
 
 /**
  * The player on a TV: the whole screen, to be read from the sofa. The controls go once the remote
- * has been left alone; any key brings them back.
+ * has been left alone, and the song takes their room; any key brings them back.
  */
 export function TvPlayer({ onClose, asleep = false }: { onClose: () => void; asleep?: boolean }) {
   const track = useShown((s) => s.queue[s.index]);
@@ -127,9 +126,8 @@ export function TvPlayer({ onClose, asleep = false }: { onClose: () => void; asl
         <Line />
       </div>
       <div className="tvp__controls">
-        <button className="icon-btn" aria-label={t('Close')} onClick={onClose} data-close>
-          <ChevronDown size={26} />
-        </button>
+        {/* The remote's Back presses it (lib/tv.ts). */}
+        <button hidden aria-label={t('Close')} onClick={onClose} data-close />
         <Controls big />
         <LikeNow size={26} />
       </div>
@@ -162,28 +160,60 @@ function Line() {
   );
 }
 
-/** The lyrics around where the song is; without timed ones, the next songs. */
+type Verse = { time: number; lines: string[] };
+
+/** Lines that go by quickly are shown two at a time, so there's time to read them. */
+function verses(lines: { time?: number; text: string }[]): Verse[] {
+  const out: Verse[] = [];
+  for (const { time = 0, text } of lines) {
+    const line = text.trim() || '♪';
+    const last = out[out.length - 1];
+    if (last && last.lines.length === 1 && time - last.time < 3 && line !== '♪' && last.lines[0] !== '♪') last.lines.push(line);
+    else out.push({ time, lines: [line] });
+  }
+  return out;
+}
+
+/** The lyrics, what's being sung in the middle; without timed ones, the next songs. */
 function Words({ songId }: { songId: string }) {
   const lyrics = useQuery({ queryKey: ['lyrics', songId], queryFn: () => api.lyrics(songId), staleTime: Infinity });
-  const lines = lyrics.data?.synced ? lyrics.data.lines : [];
+  const all = useMemo(() => (lyrics.data?.synced ? verses(lyrics.data.lines) : []), [lyrics.data]);
   const at = useShown((s) => {
     let i = -1;
-    while (i + 1 < lines.length && (lines[i + 1].time ?? 0) <= s.time + 0.3) i++;
+    while (i + 1 < all.length && all[i + 1].time <= s.time + 0.3) i++;
     return i;
   });
   const queue = useShown((s) => s.queue);
   const index = useShown((s) => s.index);
   const remote = useRemote();
+  // Slid so that what's being sung is halfway down (again when the controls go, and the words have more room).
+  const list = useRef<HTMLDivElement>(null);
+  const [y, setY] = useState(0);
+  useLayoutEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    const place = () => {
+      const verse = el.children[Math.max(0, at)] as HTMLElement | undefined;
+      if (verse) setY(verse.offsetTop + verse.offsetHeight / 2);
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [at, all]);
   if (lyrics.isPending) return null;
-  if (lines.length) {
-    const first = Math.max(0, at);
+  if (all.length) {
     return (
       <div className="tvp__words">
-        {lines.slice(first, first + 3).map((l, i) => (
-          <p key={first + i} className={first + i === at ? 'on' : ''}>
-            {l.text || '♪'}
-          </p>
-        ))}
+        <div ref={list} style={{ transform: `translateY(${-y}px)` }}>
+          {all.map((v, i) => (
+            <div key={i} className={`tvp__verse ${i === at ? 'on' : Math.abs(i - at) === 1 ? 'near' : ''}`}>
+              {v.lines.map((l, j) => (
+                <div key={j}>{l}</div>
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
     );
   }

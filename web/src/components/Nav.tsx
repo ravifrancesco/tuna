@@ -8,12 +8,31 @@ import { t } from '../i18n';
 import { Brand } from './Logo';
 import { pickPlaylist } from './Menu';
 import { Cover, LikedCover } from './ui';
+import { useShown } from '../lib/devices';
+import { isTV } from '../lib/native';
+import { openTvPlayer } from '../lib/tv';
 
 /** How many albums are being looked for or downloaded, as Netfish's count by Activity. */
 export function useOnItsWay() {
   const { data } = useQuery({ queryKey: ['moving'], queryFn: api.moving, refetchInterval: 15_000 });
   const on = (x: { get: GetState }) => x.get.state === 'looking' || x.get.state === 'downloading';
   return data ? data.songs.filter(on).length + data.albums.filter(on).length : 0;
+}
+
+/** TVs: what's playing, first in the sidebar; it opens the player. */
+function SideNow() {
+  const track = useShown((s) => s.queue[s.index]);
+  const playing = useShown((s) => s.playing);
+  if (!track) return null;
+  return (
+    <button className={`navlink side__now ${playing ? 'is-on' : ''}`} aria-label={t('Now playing')} onClick={openTvPlayer}>
+      <Cover cover={track.cover} size={100} steady />
+      <span>
+        <small>{t('Now playing')}</small>
+        <b>{track.title}</b>
+      </span>
+    </button>
+  );
 }
 
 /** Computers and TVs: the sidebar, with your playlists. */
@@ -25,6 +44,7 @@ export function Sidebar() {
     <nav className="side" aria-label={t('Menu')}>
       <div className="side__top">
         <Brand />
+        {isTV && <SideNow />}
         <NavLink className="navlink" to="/" end>
           <Home size={22} /> {t('Home')}
         </NavLink>

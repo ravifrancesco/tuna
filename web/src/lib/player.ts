@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { NativeAudioState, NativeOutput, NativeTrack, Quality, Track } from '@tuna/shared';
 import { app, isTV, nativeAudio, onEvent } from './native';
 import { coverUrl, getMe, streamUrl } from './session';
+import { openTvPlayer } from './tv';
 import { BANDS, onBrowserEq, type Eq } from './eq';
 
 /**
@@ -378,6 +379,7 @@ export function playTracks(tracks: Track[], index = 0, source?: Source, opts: { 
   set({ queue, index: i, shuffle, source, time: 0, duration: queue[i].duration, playing: true, error: undefined });
   engine().load(queue, i, 0, true);
   engine().repeat(state.repeat);
+  openTvPlayer();
 }
 
 /** The quality changed: the song carries on from where it was, in the new quality, and so does the rest. */

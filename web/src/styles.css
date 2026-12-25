@@ -3508,39 +3508,173 @@ button.song-get:hover {
 /* ---- TVs ---------------------------------------------------------------------------------------------- */
 
 html.tv {
-  --side: 280px;
+  --side: 76px;
 }
 html.tv body {
   font-size: 18px;
 }
-html.tv .side {
-  display: flex;
-}
-/* What the remote moves to stays clear of the player bar. */
-html.tv .main {
-  scroll-padding: 24px 0 110px;
+html.tv ::-webkit-scrollbar {
+  display: none;
 }
 html.tv .tabs,
-html.tv .mini {
+html.tv .mini,
+html.tv .resizer {
   display: none;
+}
+html.tv .main {
+  padding-bottom: 48px;
 }
 html.tv .row__scroll {
   grid-auto-columns: 210px;
 }
-html.tv :focus-visible,
-html.tv :focus {
-  outline: 3px solid var(--accent-light);
-  outline-offset: 3px;
+
+/* The sidebar: a strip of icons, opening over the page while the remote is in it. */
+html.tv .side {
+  display: flex;
+  position: relative;
+  z-index: 30;
+  width: 76px;
+  white-space: nowrap;
+  transition: width 0.2s ease;
 }
+html.tv .side:focus-within {
+  width: 310px;
+  box-shadow: 0 0 0 100vw rgba(5, 4, 9, 0.55), 20px 0 60px rgba(0, 0, 0, 0.6);
+}
+html.tv .brand {
+  padding-left: 5px;
+}
+html.tv .side svg {
+  flex: none;
+}
+html.tv .side .navlink {
+  gap: 24px;
+  overflow: hidden;
+  flex: none;
+}
+html.tv .side__lists {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+html.tv .side__item {
+  gap: 18px;
+  overflow: hidden;
+}
+html.tv .brand span,
+html.tv .side__lists h4 {
+  transition: opacity 0.2s ease;
+}
+html.tv .side:not(:focus-within) .brand span,
+html.tv .side:not(:focus-within) .side__lists h4,
+html.tv .side:not(:focus-within) .nav__count {
+  opacity: 0;
+}
+html.tv .side .side__now {
+  gap: 14px;
+  height: 52px;
+  margin-bottom: 8px;
+  padding: 0 2px;
+  color: var(--text);
+}
+html.tv .side__now .cover {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+html.tv .side__now.is-on .cover {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+html.tv .side__now span {
+  min-width: 0;
+  overflow: hidden;
+}
+html.tv .side__now b,
+html.tv .side__now small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html.tv .side__now small {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+/* What has focus: a white frame round pictures, buttons turn white, rows light up.
+   (Shadows, not outlines: older TVs draw outlines square.) */
+html.tv :focus {
+  outline: none;
+  box-shadow: 0 0 0 3px #fff;
+}
+html.tv .btn:not(:focus),
+html.tv .play-btn--big:not(:focus) {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--text);
+  box-shadow: none;
+}
+html.tv .chip.on:not(:focus),
+html.tv .segments button.on:not(:focus) {
+  background: rgba(255, 255, 255, 0.26);
+  color: var(--text);
+}
+html.tv .btn:focus,
+html.tv .play-btn:focus,
+html.tv .icon-btn:focus,
+html.tv .chip:focus,
+html.tv .segments button:focus,
+html.tv .quality:focus,
+html.tv .menu button:focus,
+html.tv .menu a:focus,
+html.tv .side .navlink:focus,
+html.tv .side__item:focus {
+  background: #fff;
+  color: #140a2e;
+  box-shadow: none;
+}
+html.tv .side__item:focus small {
+  color: rgba(20, 10, 46, 0.65);
+}
+html.tv .btn:focus,
+html.tv .play-btn--big:focus {
+  transform: scale(1.06);
+}
+html.tv .card,
 html.tv .card:focus-within {
-  background: rgba(255, 255, 255, 0.1);
-  transform: scale(1.03);
+  background: none;
+}
+html.tv .card:focus,
+html.tv .catch__stage:focus,
+html.tv .track__title:focus {
+  box-shadow: none;
+}
+html.tv .card__art {
+  transition: transform 0.2s ease;
+}
+html.tv .card:focus .card__art {
+  transform: scale(1.05);
+}
+html.tv .card:focus .cover,
+html.tv .catch__stage:focus .catch__card[aria-current] {
+  box-shadow: 0 0 0 4px #fff, 0 14px 36px rgba(0, 0, 0, 0.55);
 }
 html.tv .card__art .play-btn {
   display: none;
 }
+html.tv .net__item:focus,
+html.tv .list-item:focus,
+html.tv .recent__item > button:focus,
 html.tv .track:focus-within {
-  background: rgba(155, 123, 255, 0.18);
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: none;
+}
+html.tv .track:focus-within .like {
+  opacity: 1;
+}
+html.tv .searchbox input:focus {
+  box-shadow: none;
+}
+html.tv .searchbox div:focus-within {
+  box-shadow: 0 0 0 3px #fff;
 }
 
 /* ---- Covers, the Home feature and the pill ----------------------------------------------------------- */
@@ -4371,7 +4505,7 @@ html.tv .track:focus-within {
 }
 .tvp__clock {
   position: absolute;
-  top: 5vh;
+  top: 3.4vh;
   right: 6vw;
   font-size: 3.4vh;
   font-weight: 600;
@@ -4379,24 +4513,30 @@ html.tv .track:focus-within {
 }
 .tvp__song {
   position: absolute;
-  top: 13vh;
+  top: 9vh;
   left: 6vw;
   right: 6vw;
-  height: 56vh;
+  height: 70vh;
   display: flex;
   align-items: center;
+  transition: height 0.6s ease;
 }
 .tvp__song > .cover {
-  width: 56vh;
-  height: 56vh;
+  width: 70vh;
+  height: 70vh;
   flex: none;
   border-radius: 1.6vh;
   box-shadow: 0 3vh 9vh rgba(0, 0, 0, 0.55);
+  transition: width 0.6s ease, height 0.6s ease;
 }
 .tvp__text {
   flex: 1;
   min-width: 0;
+  max-height: 100%;
   margin-left: 5vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 .tvp__text p,
 .tvp__title {
@@ -4425,20 +4565,41 @@ html.tv .track:focus-within {
   color: rgba(255, 255, 255, 0.6);
   -webkit-line-clamp: 1;
 }
-.tvp__words,
 .tvp__next {
   margin-top: 4vh;
 }
-.tvp__words p {
-  font-size: 3.5vh;
-  line-height: 1.3;
-  font-weight: 700;
-  margin-bottom: 1vh;
-  color: rgba(255, 255, 255, 0.35);
-  transition: color 0.3s ease;
+/* What's being sung is halfway down; what's before and after it fades out. */
+.tvp__words {
+  position: relative;
+  flex: none;
+  height: 42vh;
+  margin-top: 3vh;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22%, #000 78%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 22%, #000 78%, transparent 100%);
+  transition: height 0.6s ease;
 }
-.tvp__words p.on {
+.tvp__words > div {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  transition: transform 0.7s cubic-bezier(0.3, 0.1, 0.2, 1);
+}
+.tvp__verse {
+  padding: 1.1vh 0;
+  font-size: 4vh;
+  line-height: 1.25;
+  font-weight: 700;
   color: var(--text);
+  opacity: 0.14;
+  transition: opacity 0.5s ease;
+}
+.tvp__verse.near {
+  opacity: 0.4;
+}
+.tvp__verse.on {
+  opacity: 1;
 }
 .tvp__next small {
   font-size: 2.4vh;
@@ -4463,16 +4624,18 @@ html.tv .track:focus-within {
   position: absolute;
   left: 6vw;
   right: 6vw;
-  top: 76vh;
+  bottom: 9vh;
   display: flex;
   align-items: center;
   font-size: 2.5vh;
   color: rgba(255, 255, 255, 0.65);
   font-variant-numeric: tabular-nums;
+  transition: bottom 0.6s ease;
 }
 .tvp__line {
   flex: 1;
   height: 0.9vh;
+  min-height: 6px;
   margin: 0 1.6vw;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.18);
@@ -4488,6 +4651,8 @@ html.tv .track:focus-within {
   left: 0;
   right: 0;
   bottom: 5vh;
+  /* As much as the heart on the right, so Play is in the middle. */
+  padding-left: 36px;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -4508,6 +4673,33 @@ html.tv .track:focus-within {
 .tvp--awake .tvp__controls {
   opacity: 1;
 }
-html.tv .tvp:not(.tvp--awake) :focus {
-  outline: none;
+/* With the controls: the song makes room for them. */
+.tvp--awake .tvp__song,
+.tvp--awake .tvp__song > .cover {
+  height: 58vh;
+}
+.tvp--awake .tvp__song > .cover {
+  width: 58vh;
+}
+.tvp--awake .tvp__words {
+  height: 30vh;
+}
+.tvp--awake .tvp__progress {
+  bottom: 21vh;
+}
+html.tv .tvp .main-btn:not(:focus) {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--text);
+}
+html.tv .tvp .main-btn:focus {
+  box-shadow: none;
+  transform: scale(1.1);
+}
+html.tv .tvp__next button:focus {
+  box-shadow: none;
+  color: #fff;
+  text-decoration: underline;
+}
+html.tv .tvp:not(.tvp--awake) .tvp__line:focus {
+  box-shadow: none;
 }
