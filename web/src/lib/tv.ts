@@ -16,7 +16,7 @@ function visible(el: HTMLElement) {
 
 function candidates(): HTMLElement[] {
   const layer = document.querySelector<HTMLElement>('[data-layer="top"]') ?? document.body;
-  return [...layer.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(visible);
+  return [...layer.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => !el.matches('.resizer') && visible(el));
 }
 
 function move(dir: 'left' | 'right' | 'up' | 'down') {
@@ -57,6 +57,13 @@ function move(dir: 'left' | 'right' | 'up' | 'down') {
 export function startTV() {
   if (!isTV) return;
   document.documentElement.classList.add('tv');
+  // TVs that lay pages out 1920 px wide (Samsung's, LG's): everything a size up, for the sofa.
+  if (window.innerWidth >= 1800) {
+    document.querySelector('meta[name="viewport"]')?.setAttribute('content', 'width=1280, viewport-fit=cover');
+    requestAnimationFrame(() => {
+      if (window.innerWidth >= 1800) document.documentElement.style.setProperty('zoom', String(window.innerWidth / 1280));
+    });
+  }
   window.addEventListener('keydown', (e) => {
     const typing = (e.target as HTMLElement)?.matches?.('input, textarea');
     const keys: Record<string, 'left' | 'right' | 'up' | 'down'> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };

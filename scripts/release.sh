@@ -52,7 +52,7 @@ cat >> "$STAGE/notes.md" <<NOTES
 | **Mac** (Apple silicon, macOS 15 or later) | **Tuna-mac.dmg** |
 | **Windows 10/11** (64-bit) | **Tuna-windows.exe** |
 | **Android**: phones, tablets, Fire TV, Android TV | **Tuna-android.apk** (\`https://github.com/$OWNER/tuna/releases/latest/download/Tuna-android.apk\`) |
-| **Samsung TV** (2022 or newer) | **Tuna-samsung.wgt**, installed with TizenBrew or Tizen Studio |
+| **Samsung TV** (2020 or newer) | **Tuna-samsung.wgt**, installed with TizenBrew or Tizen Studio |
 | **iPhone & iPad** | **Tuna-ios.ipa** for AltStore/SideStore, or install with Xcode |
 
 The apps aren't signed by Apple or Microsoft yet: on a Mac, right-click → **Open** the first time; on Windows, **More info → Run anyway**.

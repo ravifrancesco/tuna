@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { NativeAudioState, NativeOutput, NativeTrack, Quality, Track } from '@tuna/shared';
-import { app, nativeAudio, onEvent } from './native';
+import { app, isTV, nativeAudio, onEvent } from './native';
 import { coverUrl, getMe, streamUrl } from './session';
 import { BANDS, onBrowserEq, type Eq } from './eq';
 
@@ -236,6 +236,7 @@ function makeWebEngine(): Engine {
   const nextIndex = () => (index + 1 < tracks.length ? index + 1 : repeat === 'all' && tracks.length ? 0 : -1);
 
   function prepareAhead() {
+    if (isTV) return; // some TVs play one thing at a time
     const n = nextIndex();
     const url = n >= 0 ? nativeTrack(tracks[n]).url : '';
     if (url && ahead.src !== url) ahead.src = url;
@@ -332,7 +333,11 @@ if ('mediaSession' in navigator && !nativeAudio) {
   ms.setActionHandler('pause', () => pause());
   ms.setActionHandler('nexttrack', () => next());
   ms.setActionHandler('previoustrack', () => previous());
-  ms.setActionHandler('seekto', (d) => d.seekTime !== undefined && seek(d.seekTime));
+  try {
+    ms.setActionHandler('seekto', (d) => d.seekTime !== undefined && seek(d.seekTime));
+  } catch {
+    /* a TV's older browser doesn't know it */
+  }
 }
 
 // ---- What people do ------------------------------------------------------------------------------------

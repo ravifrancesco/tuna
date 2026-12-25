@@ -125,6 +125,12 @@ export async function stream(req: FastifyRequest<{ Params: { id: string }; Query
   }
   if (!upstream.headers.get('accept-ranges') && format === 'raw') reply.header('accept-ranges', 'bytes');
   reply.header('cache-control', 'private, max-age=3600');
+  // Samsung's 2020 TVs only skip within a song when Content-Length and Content-Range are spelled
+  // with capitals (Node and Fastify write them small).
+  if (/Tizen/.test(req.headers['user-agent'] ?? '')) {
+    const setHeader = reply.raw.setHeader.bind(reply.raw);
+    reply.raw.setHeader = (name, value) => setHeader(name.replace(/\b[a-z]/g, (c) => c.toUpperCase()), value);
+  }
 
   let sent = 0;
   const entry = l;

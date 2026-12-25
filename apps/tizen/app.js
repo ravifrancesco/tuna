@@ -22,8 +22,8 @@
     'Opening Tuna…': 'Apertura di Tuna…',
     'Opening Tuna at {address}…': 'Apertura di Tuna su {address}…',
     'Press ▲ on the remote to use a different server.': 'Premi ▲ sul telecomando per usare un altro server.',
-    "This TV's web browser is older than Tuna needs. Tuna works on Samsung TVs from 2022 onwards.":
-      'Il browser di questa TV è troppo vecchio per Tuna. Tuna funziona sulle TV Samsung dal 2022 in poi.',
+    "This TV's web browser is older than Tuna needs. Tuna works on Samsung TVs from 2020 onwards.":
+      'Il browser di questa TV è troppo vecchio per Tuna. Tuna funziona sulle TV Samsung dal 2020 in poi.',
     'Try anyway': 'Prova comunque',
     'Where is your Tuna server?': "Dov'è il tuo server Tuna?",
     'Server address': 'Indirizzo del server',
@@ -189,9 +189,9 @@
     }
   });
 
-  // Tuna's interface needs a 2022-or-newer Samsung TV (Tizen 6.5, its browser is Chromium 85).
+  // Tuna's interface needs a 2020-or-newer Samsung TV (Tizen 5.5, its browser is Chromium 69).
   var system = /Tizen\s?(\d+(?:\.\d+)?)/.exec(navigator.userAgent);
-  if (system && parseFloat(system[1]) < 6.5) {
+  if (system && parseFloat(system[1]) < 5.5) {
     show('old');
     document.getElementById('anyway').focus();
   } else {

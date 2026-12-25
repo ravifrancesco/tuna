@@ -3,12 +3,13 @@ import { BrowserRouter, Route, Routes, useLocation } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import type { ServerInfo } from "@tuna/shared";
 import { api, ApiError, onSignedOut } from "./api";
-import { app, hello, onEvent } from "./lib/native";
+import { app, hello, isTV, onEvent } from "./lib/native";
 import { PillPlayer } from "./components/PillPlayer";
 import { Resizer } from "./components/Resizer";
 import { MenuHost, PlaylistPickerHost } from "./components/Menu";
 import { Sidebar, Tabs } from "./components/Nav";
 import { NowPlaying } from "./components/NowPlaying";
+import { TvPlayer, useTvScreensaver } from "./components/TvPlayer";
 import { MiniPlayer } from "./components/PlayerBar";
 import { shouldShowSplash, Splash } from "./components/Splash";
 import { JoinRoom, TogetherSheetHost } from "./components/Together";
@@ -53,7 +54,7 @@ function ScrollTop() {
 }
 
 function Shell() {
-  const [now, setNow] = useState<{ tab?: "lyrics" | "queue" }>();
+  const [now, setNow] = useState<{ tab?: "lyrics" | "queue"; asleep?: boolean }>();
   // This tab (or app) joins the account's devices once someone's signed in.
   useEffect(() => startDevices(), []);
   const close = useCallback(() => setNow(undefined), []);
@@ -62,6 +63,7 @@ function Shell() {
   const { pathname } = useLocation();
   useEffect(() => setNow(undefined), [pathname]);
   useNextReady();
+  useTvScreensaver(Boolean(now), () => setNow({ asleep: true }));
   return (
     <div className="app">
       <Sidebar />
@@ -89,8 +91,9 @@ function Shell() {
           </Routes>
         </main>
         {!now && <PillPlayer onOpen={open} />}
-        {now && <NowPlaying tab={now.tab} onClose={close} />}
+        {now && !isTV && <NowPlaying tab={now.tab} onClose={close} />}
       </div>
+      {now && isTV && <TvPlayer asleep={now.asleep} onClose={close} />}
       {/* Phones: Now Playing covers the whole screen (older Android web views would draw these over it). */}
       {!now && <MiniPlayer onOpen={() => setNow({})} />}
       {!now && <Tabs />}

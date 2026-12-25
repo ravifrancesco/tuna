@@ -1,11 +1,14 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { promisify } from 'node:util';
 import zlib from 'node:zlib';
-import Fastify, { LogController, type FastifyError } from 'fastify';
+import Fastify, { LogController, type FastifyError, type FastifyReply, type FastifyRequest } from 'fastify';
 import cookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
 import { config } from './config';
 import { inLanguage, languageFrom, t } from './lib/i18n';
 import { fastifyLogStream, log } from './lib/log';
+import { isOlderTv } from './lib/olderTv';
 import { HttpError, NotConfiguredError, UpstreamError } from './lib/upstream';
 import { apiRoutes } from './routes';
 
@@ -76,15 +79,21 @@ export async function buildApp() {
       root: config.publicDir,
       // Files are looked up when asked for, so a new web build shows without a restart.
       wildcard: true,
+      index: false, // "/" is below: it depends on the browser
       setHeaders: (reply, filePath) => {
         // Vite fingerprints everything under assets/, so those can be cached forever.
         reply.header('cache-control', /[\\/]assets[\\/]/.test(filePath) ? 'public, max-age=31536000, immutable' : 'no-cache');
       },
     });
-    // Client-side routes (/album/123, /artist/…) all load the app shell.
+    // Client-side routes (/album/123, /artist/…) all load the app shell: the older one on TVs too old for the other.
+    const shell = (req: FastifyRequest, reply: FastifyReply) => {
+      const older = isOlderTv(req.headers['user-agent']) && fs.existsSync(path.join(config.publicDir!, 'older.html'));
+      return reply.header('cache-control', 'no-cache').header('vary', 'user-agent').sendFile(older ? 'older.html' : 'index.html');
+    };
+    app.get('/', shell);
     app.setNotFoundHandler((req, reply) => {
       if (req.method !== 'GET' || req.url.startsWith('/api/') || req.url.startsWith('/assets/')) return reply.code(404).send({ error: t('Not found') });
-      return reply.header('cache-control', 'no-cache').sendFile('index.html');
+      return shell(req, reply);
     });
   }
 

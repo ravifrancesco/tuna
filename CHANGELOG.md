@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.4 (2026-12-25)
+
+**New**
+- **Samsung TVs from 2020 and 2021.** They get a version of Tuna's pages built for their older browser.
+- **A player for the TV:** the cover, the song in large letters, the lyrics or what's next, across the
+  whole screen. The controls fade while the music plays; any key on the remote brings them back.
+- **A screensaver:** the player opens by itself after a minute without the remote (five when paused),
+  and moves a little every minute.
+
+**Fixed**
+- **The Samsung app couldn't be installed:** its ID was one character too long.
+- On TVs, the remote no longer stops on the sidebar's edge, and what it moves to is no longer hidden
+  behind the player.
+
+To update: the server (pull the new image). On a Samsung TV, install the app.
+
 ## 0.6.3 (2026-12-25)
 
 **New**
