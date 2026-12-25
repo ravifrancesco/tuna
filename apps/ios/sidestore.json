@@ -17,21 +17,21 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.6.3",
+          "version": "0.6.4",
           "buildVersion": "1",
           "date": "2026-12-25",
-          "localizedDescription": "New\n- Live albums and compilations, in Search and on artists' pages, each in their own section. Get works for them, and for singles and EPs, which Lidarr usually leaves out: Tuna adds just the one asked for.\n- Search by artist: an artist's name also finds their albums and songs, not only titles with those words. Artists in your library come first.\n- Show all next to \"Not in your library\", on an artist's page.\n\nFixed\n- An artist in your library showed only the albums you have when MusicBrainz was busy. The page now opens on your albums and the rest comes in by itself, in Search too.\n- Artists with more than 100 releases had some missing.\n\nTo update: the server (pull the new image).",
-          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.3/Tuna-ios.ipa",
-          "size": 4729833,
-          "sha256": "610836dfdcba3d330f58221b96d59114dc00854b3deab1b2999e102830c22741",
+          "localizedDescription": "New\n- Samsung TVs from 2020 and 2021. They get a version of Tuna's pages built for their older browser.\n- A player for the TV: the cover, the song in large letters, the lyrics or what's next, across the whole screen. The controls fade while the music plays; any key on the remote brings them back.\n- A screensaver: the player opens by itself after a minute without the remote (five when paused), and moves a little every minute.\n\nFixed\n- The Samsung app couldn't be installed: its ID was one character too long.\n- On TVs, the remote no longer stops on the sidebar's edge, and what it moves to is no longer hidden behind the player.\n\nTo update: the server (pull the new image). On a Samsung TV, install the app.",
+          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.4/Tuna-ios.ipa",
+          "size": 4729909,
+          "sha256": "b8eebf4e0e74da26931e45f97e2d351acad1b07cb81cfef64cb9ce64344a366b",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.6.3",
+      "version": "0.6.4",
       "versionDate": "2026-12-25",
-      "versionDescription": "New\n- Live albums and compilations, in Search and on artists' pages, each in their own section. Get works for them, and for singles and EPs, which Lidarr usually leaves out: Tuna adds just the one asked for.\n- Search by artist: an artist's name also finds their albums and songs, not only titles with those words. Artists in your library come first.\n- Show all next to \"Not in your library\", on an artist's page.\n\nFixed\n- An artist in your library showed only the albums you have when MusicBrainz was busy. The page now opens on your albums and the rest comes in by itself, in Search too.\n- Artists with more than 100 releases had some missing.\n\nTo update: the server (pull the new image).",
-      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.3/Tuna-ios.ipa",
-      "size": 4729833,
+      "versionDescription": "New\n- Samsung TVs from 2020 and 2021. They get a version of Tuna's pages built for their older browser.\n- A player for the TV: the cover, the song in large letters, the lyrics or what's next, across the whole screen. The controls fade while the music plays; any key on the remote brings them back.\n- A screensaver: the player opens by itself after a minute without the remote (five when paused), and moves a little every minute.\n\nFixed\n- The Samsung app couldn't be installed: its ID was one character too long.\n- On TVs, the remote no longer stops on the sidebar's edge, and what it moves to is no longer hidden behind the player.\n\nTo update: the server (pull the new image). On a Samsung TV, install the app.",
+      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.4/Tuna-ios.ipa",
+      "size": 4729909,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
