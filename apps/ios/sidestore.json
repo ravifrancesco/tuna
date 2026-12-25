@@ -17,21 +17,21 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.6.7",
+          "version": "0.6.8",
           "buildVersion": "1",
           "date": "2026-12-25",
-          "localizedDescription": "Changed\n- On TVs, an album you don't have opens on Get: OK again asks for it, and the highlight stays there.\n\nTo update: the server (pull the new image).",
-          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.7/Tuna-ios.ipa",
-          "size": 4729836,
-          "sha256": "92048e2e6518bdeb93018668eb2a38134d716e77118d769674814685897e6987",
+          "localizedDescription": "Changed\n- Albums that aren't found are looked for again by themselves: after half an hour, then with longer gaps, for about a week.\n\nFixed\n- Albums by an artist new to Lidarr were searched for before Lidarr had their songs, so it turned down everything it found. Tuna now waits for them.\n\nTo update: the server (pull the new image).",
+          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.8/Tuna-ios.ipa",
+          "size": 4729835,
+          "sha256": "81281c069f65909c085f285aedd14fbff5e2c7d8af44d0b0a555dce1fc02a083",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.6.7",
+      "version": "0.6.8",
       "versionDate": "2026-12-25",
-      "versionDescription": "Changed\n- On TVs, an album you don't have opens on Get: OK again asks for it, and the highlight stays there.\n\nTo update: the server (pull the new image).",
-      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.7/Tuna-ios.ipa",
-      "size": 4729836,
+      "versionDescription": "Changed\n- Albums that aren't found are looked for again by themselves: after half an hour, then with longer gaps, for about a week.\n\nFixed\n- Albums by an artist new to Lidarr were searched for before Lidarr had their songs, so it turned down everything it found. Tuna now waits for them.\n\nTo update: the server (pull the new image).",
+      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.8/Tuna-ios.ipa",
+      "size": 4729835,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
