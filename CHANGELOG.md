@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.7 (2026-12-25)
+
+**Changed**
+- **On TVs, an album you don't have opens on Get:** OK again asks for it, and the highlight stays there.
+
+To update: the server (pull the new image).
+
 ## 0.6.6 (2026-12-25)
 
 **Changed**

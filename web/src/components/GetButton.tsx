@@ -7,9 +7,13 @@ import { api, ApiError } from '../api';
 import { t } from '../i18n';
 import { canDownload, download, removeDownload, useDownload } from '../lib/downloads';
 import { arrivedSoon, idKey, songKey, useGetState } from '../lib/getting';
+import { isTV } from '../lib/native';
 import { ImportFiles, type ImportTarget } from './ImportFiles';
 import { Item, showMenu } from './Menu';
 import { toast } from './ui';
+
+/** On TVs, what Get turns into can have the highlight too, so it stays where it was pressed. */
+const stop = isTV ? 0 : undefined;
 
 /**
  * Get, for an album that isn't in the library: then where it's at ("Looking", "On its way · 40%",
@@ -62,13 +66,13 @@ export function GetButton({ album, onAsk, importAs }: { album: WorldAlbum; onAsk
   }
   if (get.state === 'looking')
     return (
-      <span className="get get--busy">
+      <span className="get get--busy" tabIndex={stop}>
         <SearchIcon size={13} /> {t('Looking')}
       </span>
     );
   if (get.state === 'downloading')
     return (
-      <span className="get get--busy" title={get.left ? t('{left} left', { left: get.left }) : undefined}>
+      <span className="get get--busy" tabIndex={stop} title={get.left ? t('{left} left', { left: get.left }) : undefined}>
         <span className="get__bar">
           <i style={{ width: `${Math.round(get.progress * 100)}%` }} />
         </span>
@@ -148,13 +152,13 @@ export function SongGet({ song, get: given, album }: { song: { title: string; ar
   // A dot: still while it waits its turn, glowing while it's looked for, filling up as it comes.
   if (get.state === 'looking')
     return (
-      <span className="song-get" role="status" aria-label={get.queued ? t('Waiting') : t('Looking')} title={get.queued ? t('Waiting') : t('Looking')}>
+      <span className="song-get" role="status" tabIndex={stop} aria-label={get.queued ? t('Waiting') : t('Looking')} title={get.queued ? t('Waiting') : t('Looking')}>
         <i className={`song-dot ${get.queued ? 'song-dot--queued' : 'song-dot--looking'}`} />
       </span>
     );
   if (get.state === 'downloading')
     return (
-      <span className="song-get" role="status" aria-label={`${t('On its way')} · ${Math.round(get.progress * 100)}%`} title={`${t('On its way')} · ${Math.round(get.progress * 100)}%`}>
+      <span className="song-get" role="status" tabIndex={stop} aria-label={`${t('On its way')} · ${Math.round(get.progress * 100)}%`} title={`${t('On its way')} · ${Math.round(get.progress * 100)}%`}>
         <i className="song-dot song-dot--coming">
           <i style={{ transform: `scaleY(${Math.max(0.08, Math.min(1, get.progress))})` }} />
         </i>

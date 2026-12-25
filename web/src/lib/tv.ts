@@ -27,6 +27,8 @@ const candidates = (within: ParentNode) => [...within.querySelectorAll<HTMLEleme
 let column: { el: Element; x: number } | undefined;
 /** What last had focus on the page itself (not the sidebar, nor a menu over it). */
 let lastOnPage: HTMLElement | undefined;
+/** What it was in: a Get that turns into "Looking" is another element in the same place. */
+let lastIn: HTMLElement | undefined;
 let lastAnywhere: HTMLElement | undefined;
 
 /**
@@ -96,12 +98,12 @@ function focusEl(el: HTMLElement) {
   main.scrollTo({ top: to, behavior: 'smooth' });
 }
 
-/** The first thing to press on the page: its big Play (or Today's catch), a cover on its first screen, or its first control. */
+/** The first thing to press on the page: its big Play (Get, for what isn't in the library; or Today's catch), a cover on its first screen, or its first control. */
 function firstOnPage(): HTMLElement | undefined {
   const main = document.querySelector<HTMLElement>('.main');
   if (!main) return undefined;
   const list = candidates(main);
-  return list.find((el) => el.matches('.play-btn--big, .catch__stage')) ?? list.find((el) => el.matches('.card') && el.getBoundingClientRect().top < window.innerHeight - 200) ?? list.find((el) => !el.closest('.home-head')) ?? list[0];
+  return list.find((el) => el.matches('.play-btn--big, .actions .get, .catch__stage')) ?? list.find((el) => el.matches('.card') && el.getBoundingClientRect().top < window.innerHeight - 200) ?? list.find((el) => !el.closest('.home-head')) ?? list[0];
 }
 
 function move(dir: Direction) {
@@ -146,6 +148,7 @@ export function tvPage(key: string) {
   page = key;
   opened = Date.now();
   lastOnPage = undefined;
+  lastIn = undefined;
   column = undefined;
   scrolling = undefined;
   // From the sidebar: into the page (Search puts the cursor in its field itself).
@@ -161,6 +164,8 @@ function settle(now = false) {
   if (on) return candidates(on)[0]?.focus({ preventScroll: true });
   if (lastAnywhere?.isConnected && lastAnywhere.closest('.side') && Date.now() - opened > 3000) return lastAnywhere.focus({ preventScroll: true });
   if (lastOnPage?.isConnected && visible(lastOnPage)) return lastOnPage.focus({ preventScroll: true });
+  const instead = lastIn?.isConnected ? candidates(lastIn)[0] : undefined;
+  if (instead) return focusEl(instead);
   const main = document.querySelector<HTMLElement>('.main');
   const wanted = remembered.get(page);
   const again = wanted && main ? candidates(main).find((el) => describe(el) === wanted) : undefined;
@@ -220,6 +225,7 @@ export function startTV() {
     lastAnywhere = el;
     if (!el.closest('.main')) return;
     lastOnPage = el;
+    lastIn = el.parentElement ?? undefined;
     remembered.set(page, describe(el));
   });
   window.setInterval(() => settle(), 200);
