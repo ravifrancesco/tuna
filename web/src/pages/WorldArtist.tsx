@@ -8,6 +8,8 @@ import { t } from '../i18n';
 
 const TYPES: Array<{ type: WorldAlbum['type']; title: () => string }> = [
   { type: 'Album', title: () => t('Albums') },
+  { type: 'Live', title: () => t('Live albums') },
+  { type: 'Compilation', title: () => t('Compilations') },
   { type: 'EP', title: () => t('EPs') },
   { type: 'Single', title: () => t('Singles') },
   { type: 'Other', title: () => t('Other') },

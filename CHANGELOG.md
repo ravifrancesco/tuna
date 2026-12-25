@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.6.3 (2026-12-25)
+
+**New**
+- **Live albums and compilations**, in Search and on artists' pages, each in their own section. Get
+  works for them, and for singles and EPs, which Lidarr usually leaves out: Tuna adds just the one
+  asked for.
+- **Search by artist:** an artist's name also finds their albums and songs, not only titles with
+  those words. Artists in your library come first.
+- **Show all** next to "Not in your library", on an artist's page.
+
+**Fixed**
+- **An artist in your library showed only the albums you have** when MusicBrainz was busy. The page
+  now opens on your albums and the rest comes in by itself, in Search too.
+- Artists with more than 100 releases had some missing.
+
+To update: the server (pull the new image).
+
 ## 0.6.2 (2026-12-01)
 
 **Fixed**

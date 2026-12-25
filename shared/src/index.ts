@@ -64,6 +64,8 @@ export interface ArtistDetail extends Artist {
   albums: Album[];
   /** Albums this artist made that aren't in the library (MusicBrainz), with Get. */
   elsewhere: WorldAlbum[];
+  /** MusicBrainz was busy: `elsewhere` is on its way (ask again shortly). */
+  looking?: boolean;
   similar: Artist[];
   /** Artists like this one that aren't in the library. */
   similarElsewhere: WorldArtist[];
@@ -139,7 +141,7 @@ export interface WorldAlbum {
   year?: number;
   /** An image URL (Cover Art Archive), through /api/art. */
   cover?: string;
-  type?: 'Album' | 'Single' | 'EP' | 'Other';
+  type?: 'Album' | 'Live' | 'Compilation' | 'Single' | 'EP' | 'Other';
   /** In the library already: its id there. */
   albumId?: string;
   get: GetState;
@@ -325,7 +327,8 @@ export interface SearchResult {
   artists: Artist[];
   playlists: Playlist[];
   /** Not in the library: from MusicBrainz (or Lidarr's search); songs from MusicBrainz, to get one by one. */
-  world: { artists: WorldArtist[]; albums: WorldAlbum[]; songs?: WaitingSong[] };
+  /** `looking`: MusicBrainz was busy, more is on its way (ask again shortly). */
+  world: { artists: WorldArtist[]; albums: WorldAlbum[]; songs?: WaitingSong[]; looking?: boolean };
 }
 
 export interface Lyrics {

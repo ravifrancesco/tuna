@@ -34,6 +34,7 @@
  *   MOCK_DEEZER=1: Lidarr also knows albums from Deezer, as with Tubifarry's Deezer metadata source:
  *   "Canzoni Sparse" by Valle Nera only there ("900001@deezer"; Lidarr finds Deezer artists by
  *   "deezer:<id>", or by name), and a Deezer copy of Coral Avenue's first album beside MusicBrainz's.
+ *   MOCK_MB_BUSY=<n>: MusicBrainz refuses the first n look-ups of an artist's albums; MOCK_MB_PAGE=<n>: gives them n at a time.
  *   MOCK_COVER_MS (default 0): how long each cover takes, as Navidrome resizing pictures on a Raspberry Pi.
  *   ListenBrainz token for Settings: mock-lb.
  */
@@ -168,6 +169,8 @@ interface MAlbum {
   genre: string;
   mbid: string;
   type: 'Album' | 'EP' | 'Single';
+  /** "Live" or "Compilation": Lidarr's standard profile leaves these out until one is added by hand. */
+  secondary?: string;
   inLibrary: boolean;
   /** Lidarr has filed it in the music folder; Navidrome hasn't scanned it yet. */
   filed?: number;
@@ -273,6 +276,20 @@ for (let b = 0; b < Number(process.env.MOCK_BIG ?? 0); b++) {
 {
   const own = artists.find((a) => a.name === SELF_TITLED);
   if (own) own.albums[0].tracks[0].title = own.name;
+}
+
+// A live album and a compilation of Velvet Harbor's, only "out there".
+for (const [n, name, secondary] of [[1, 'Live at the Pier', 'Live'], [2, 'Collected', 'Compilation']] as const) {
+  const artist = artists.find((a) => a.name === 'Velvet Harbor')!;
+  const id = `alx${n}`;
+  const album: MAlbum = { id, name, secondary, artistId: artist.id, artist: artist.name, year: 2020 + n, genre: artist.genre, mbid: uuid(`album:${artist.name}:${name}`), type: 'Album', inLibrary: false, created: new Date().toISOString(), tracks: [], lidarrId: nextLidarrAlbum++ };
+  for (let s = 0; s < 6; s++) {
+    const t: MTrack = { id: `${id}-t${s + 1}`, title: `${artist.albums[0].tracks[s].title} (${secondary})`, albumId: id, album: name, artistId: artist.id, artist: artist.name, track: s + 1, disc: 1, year: album.year, genre: artist.genre, duration: 180 + s * 9, mbid: uuid(`rec:${name}:${s}`), hasLyrics: false, lidarrId: nextLidarrTrack++ };
+    album.tracks.push(t);
+    tracks.set(t.id, t);
+  }
+  artist.albums.push(album);
+  albums.set(id, album);
 }
 
 // Albums only Deezer has (MOCK_DEEZER): Lidarr knows them, MusicBrainz doesn't.
@@ -869,7 +886,15 @@ const DOWNLOADS = process.env.MOCK_SLSKD_DIR ?? nodePath.join(os.tmpdir(), 'tuna
 fs.mkdirSync(DOWNLOADS, { recursive: true });
 /** MOCK_LIDARR_ALBUMS_ONLY=1: Lidarr keeps no singles or EPs (its Standard metadata profile, as it comes). */
 const ALBUMS_ONLY = process.env.MOCK_LIDARR_ALBUMS_ONLY === '1';
-const kept = (a: MAlbum) => !ALBUMS_ONLY || a.type === 'Album';
+/** Lidarr looks for albums: a little while "looking", then "downloading". */
+const startSearch = (ids: number[]) => {
+  for (const id of ids) {
+    const a = [...albums.values()].find((x) => x.lidarrId === id);
+    if (a && !a.inLibrary && !downloads.some((d) => d.albumId === a.id)) setTimeout(() => downloads.push({ albumId: a.id, started: Date.now(), size: a.tracks.length * 42_000_000 }), 4000);
+  }
+};
+const addedByHand = new Set<string>();
+const kept = (a: MAlbum) => addedByHand.has(a.id) || (!a.secondary && (!ALBUMS_ONLY || a.type === 'Album'));
 const PEERS = ['vinyl_ghost', 'flacmeister', 'nightbus', 'tapehiss', 'cratedigger77', 'lunar.kev', 'oddsocks', 'basement_tapes', 'mp3owl', 'soulseeker'];
 const ROOTS = ['Music', 'Shared\\Music', 'Downloads\\Soulseek'];
 
@@ -1038,7 +1063,7 @@ const mbGroup = (a: MAlbum, score?: number) => ({
   id: a.mbid,
   title: a.name,
   'primary-type': a.type,
-  'secondary-types': [],
+  'secondary-types': a.secondary ? [a.secondary] : [],
   'first-release-date': `${a.year}-05-01`,
   'artist-credit': [{ name: a.artist, artist: { id: artists.find((x) => x.id === a.artistId)!.mbid, name: a.artist } }],
   ...(score !== undefined ? { score } : {}),
@@ -1385,13 +1410,15 @@ async function lidarr(path: string, q: URLSearchParams, req: http.IncomingMessag
   }
   if (p === '/album/lookup') {
     if (lookupFails(q.get('term') ?? '')) return lookupFailed(q.get('term') ?? '');
+    const own = (q.get('term') ?? '').match(/^lidarr:([\w-]+)$/);
+    if (own) return json(res, 200, [...albums.values()].filter((a) => a.mbid === own[1]).map((a) => ({ ...lidarrAlbum(a), id: undefined })));
     const byId = (q.get('term') ?? '').match(/^deezer:(\d+)$/);
     if (byId) return json(res, 200, [...albums.values()].filter((a) => a.mbid === `${byId[1]}@deezer`).map((a) => ({ ...lidarrAlbum(a), id: undefined, secondaryTypes: [] })));
     const query = cleanQuery(q.get('term') ?? '');
     // By its name, its artist's, or both ("Coral Avenue Paper Oceans"), as Lidarr's search.
     const rank = (a: MAlbum) => Math.max(score(a.name, query), score(a.artist, query), score(`${a.artist} ${a.name}`, query));
     const found = [...albums.values()].filter((a) => rank(a) > 0).sort((x, y) => rank(y) - rank(x) || y.year - x.year);
-    return json(res, 200, found.slice(0, 20).map((a) => ({ ...lidarrAlbum(a), id: undefined, secondaryTypes: [] })));
+    return json(res, 200, found.slice(0, 20).map((a) => ({ ...lidarrAlbum(a), id: undefined, secondaryTypes: a.secondary ? [a.secondary] : [] })));
   }
   if (p === '/artist' && req.method === 'POST') {
     const b = await body(req);
@@ -1399,6 +1426,17 @@ async function lidarr(path: string, q: URLSearchParams, req: http.IncomingMessag
     if (!a) return json(res, 400, [{ errorMessage: 'Unknown artist' }]);
     a.lidarrId ??= nextLidarrArtist++;
     return json(res, 201, lidarrArtist(a));
+  }
+  if (p === '/album' && req.method === 'POST') {
+    // Added by hand: kept whatever the metadata profile says, and searched for if asked.
+    const b = await body(req);
+    const a = [...albums.values()].find((x) => x.mbid === b.foreignAlbumId);
+    const artist = b.artist as { foreignArtistId?: string; qualityProfileId?: number; metadataProfileId?: number; rootFolderPath?: string } | undefined;
+    if (!a || kept(a) || !artist?.foreignArtistId || !artist.qualityProfileId || !artist.metadataProfileId || !artist.rootFolderPath) return json(res, 400, [{ errorMessage: 'Invalid album' }]);
+    addedByHand.add(a.id);
+    if (b.monitored) monitored.add(a.id);
+    if ((b.addOptions as { searchForNewAlbum?: boolean } | undefined)?.searchForNewAlbum) startSearch([a.lidarrId]);
+    return json(res, 201, lidarrAlbum(a));
   }
   if (p === '/album' && req.method === 'GET') {
     const artist = artists.find((x) => x.lidarrId === Number(q.get('artistId')));
@@ -1463,11 +1501,7 @@ async function lidarr(path: string, q: URLSearchParams, req: http.IncomingMessag
   if (p === '/command' && req.method === 'POST') {
     const b = await body(req);
     if (b.name === 'AlbumSearch') {
-      for (const id of (b.albumIds as number[]) ?? []) {
-        const a = [...albums.values()].find((x) => x.lidarrId === id);
-        // A little while "looking", then "downloading".
-        if (a && !a.inLibrary && !downloads.some((d) => d.albumId === a.id)) setTimeout(() => downloads.push({ albumId: a.id, started: Date.now(), size: a.tracks.length * 42_000_000 }), 4000);
-      }
+      startSearch((b.albumIds as number[]) ?? []);
     }
     const c: Command = { id: nextCommand++, name: String(b.name), status: 'queued', queued: new Date().toISOString(), body: b };
     commands.set(c.id, c);
@@ -1578,6 +1612,7 @@ async function slskd(path: string, q: URLSearchParams, req: http.IncomingMessage
   return json(res, 404, { message: `Not in the mock: ${p}` });
 }
 
+let mbBusy = Number(process.env.MOCK_MB_BUSY ?? 0);
 function musicbrainz(path: string, q: URLSearchParams, res: http.ServerResponse) {
   // MusicBrainz doesn't know what only Deezer has (MOCK_DEEZER).
   const artists = everyArtist.filter((a) => !fromDeezer(a.mbid));
@@ -1597,7 +1632,10 @@ function musicbrainz(path: string, q: URLSearchParams, res: http.ServerResponse)
   }
   if (p === '/release-group' && q.get('artist')) {
     const a = artists.find((x) => x.mbid === q.get('artist'));
-    return json(res, 200, { 'release-groups': a ? a.albums.map((x) => mbGroup(x)) : [] });
+    // MOCK_MB_BUSY=<n>: the first n of these are refused, as MusicBrainz does when it's busy.
+    if (mbBusy-- > 0) return json(res, 503, { error: 'The MusicBrainz web server is currently busy. Please try again later.' });
+    const [from, limit] = [Number(q.get('offset') ?? 0), Number(process.env.MOCK_MB_PAGE ?? q.get('limit') ?? 25)];
+    return json(res, 200, { 'release-group-count': a?.albums.length ?? 0, 'release-groups': (a?.albums ?? []).slice(from, from + limit).map((x) => mbGroup(x)) });
   }
   const exact = (q.get('query') ?? '').match(/releasegroup:"((?:[^"\\]|\\.)*)"\s+AND\s+artist:"((?:[^"\\]|\\.)*)"/);
   if (p === '/release-group' && exact) {
@@ -1633,7 +1671,8 @@ function musicbrainz(path: string, q: URLSearchParams, res: http.ServerResponse)
     const code = (q.get('query') ?? '').match(/^isrc:(\w+)$/i)?.[1]?.toUpperCase();
     const same = (a: string, b = '') => words(a).join(' ') === words(b.replace(/\\(.)/g, '$1')).join(' ');
     const query = cleanQuery(q.get('query') ?? '');
-    const rank = (t: MTrack) => (code ? (isrcOf(t) === code ? 100 : 0) : exact ? (same(t.title, exact[1]) && (!exact[2] || same(t.artist, exact[2])) ? 100 : 0) : score(t.title, query));
+    const by = (q.get('query') ?? '').match(/^arid:([\w-]+)/)?.[1];
+    const rank = (t: MTrack) => (by ? (artists.find((a) => a.id === t.artistId)?.mbid === by ? 100 : 0) : code ? (isrcOf(t) === code ? 100 : 0) : exact ? (same(t.title, exact[1]) && (!exact[2] || same(t.artist, exact[2])) ? 100 : 0) : score(t.title, query));
     const found = [...tracks.values()].filter((t) => rank(t) > 0).sort((x, y) => rank(y) - rank(x));
     const recording = (t: MTrack, group: { id: string; title: string; 'primary-type': string; 'secondary-types': string[] }, id = t.mbid) => ({
       id,

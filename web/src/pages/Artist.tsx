@@ -14,7 +14,7 @@ import { useTint } from '../lib/tint';
 
 export function Artist() {
   const { id = '' } = useParams();
-  const artist = useQuery({ queryKey: ['artist', id], queryFn: () => api.artist(id) });
+  const artist = useQuery({ queryKey: ['artist', id], queryFn: () => api.artist(id), refetchInterval: (q) => (q.state.data?.looking && q.state.dataUpdateCount < 20 ? 6000 : false) });
   const [following, toggleFollow] = useLiked('artist', id, artist.data?.liked);
   const [allTop, setAllTop] = useState(false);
   const tint = useTint(artist.data?.cover);
@@ -80,13 +80,14 @@ export function Artist() {
       )}
       {a.elsewhere.length > 0 && (
         <div className="section">
-          <Row title={t('Not in your library')}>
+          <Row title={t('Not in your library')} to={a.mbid && `/world/artist/${a.mbid}`}>
             {a.elsewhere.map((x) => (
               <WorldAlbumCard key={x.mbid} album={x} />
             ))}
           </Row>
         </div>
       )}
+      {a.looking && !a.elsewhere.length && <Spinner />}
       {a.similar.length > 0 && (
         <div className="section">
           <Row title={t('Fans also like')}>

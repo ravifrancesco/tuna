@@ -16,7 +16,7 @@ export function WorldAlbum() {
   if (!a) return <Empty>{t("Couldn't find this album")}</Empty>;
   if (a.albumId) return <Navigate to={`/album/${a.albumId}`} replace />;
   const total = a.tracks.reduce((sum, x) => sum + (x.duration ?? 0), 0);
-  const type = a.type === 'EP' ? t('EP') : a.type === 'Single' ? t('Single') : t('Album');
+  const type = a.type === 'EP' ? t('EP') : a.type === 'Single' ? t('Single') : a.type === 'Live' ? t('Live album') : a.type === 'Compilation' ? t('Compilation') : t('Album');
   return (
     <div className="page--flush">
       <header className="hero">

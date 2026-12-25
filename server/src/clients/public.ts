@@ -24,8 +24,8 @@ async function mb<T>(path: string, query: Record<string, string | number>): Prom
       return await request<T>('MusicBrainz', config.musicbrainzUrl, path, { query: { ...query, fmt: 'json' }, headers: headers(), timeoutMs: 12_000 });
     } catch (err) {
       // "Currently busy" (503): MusicBrainz asks everyone to slow down and try again shortly.
-      if (attempt >= 2 || !(err instanceof UpstreamError && err.status === 503)) throw err;
-      mbNext = Math.max(mbNext, Date.now() + 2000 * (attempt + 1));
+      if (attempt >= 4 || !(err instanceof UpstreamError && err.status === 503)) throw err;
+      mbNext = Math.max(mbNext, Date.now() + 1000 * (attempt + 1));
     }
   }
 }
@@ -86,12 +86,38 @@ export const mbSearchRecordings = (q: string, offset = 0) =>
 
 export const mbArtist = (mbid: string) => cached(`a:${mbid}`, () => mb<MbArtist>(`/artist/${mbid}`, {}));
 
-/** An artist's albums, EPs and singles (no compilations, live recordings or bootlegs). */
-export const mbArtistAlbums = (mbid: string) =>
-  cached(`ag:${mbid}`, () =>
-    mb<{ 'release-groups': MbReleaseGroup[] }>('/release-group', { artist: mbid, type: 'album|ep|single', limit: 100 }).then((r) =>
-      (r['release-groups'] ?? []).filter((g) => !(g['secondary-types'] ?? []).some((s) => /compilation|live|demo|mixtape|interview|spokenword/i.test(s))),
-    ),
+const is = (g: MbReleaseGroup, types: RegExp) => (g['secondary-types'] ?? []).some((s) => types.test(s));
+/** Music to show: no demos, mixtapes, interviews or spoken word. */
+export const isMusic = (g: MbReleaseGroup) => !is(g, /demo|mixtape|interview|spokenword|audio ?(book|drama)/i);
+export const isLive = (g: MbReleaseGroup) => is(g, /^live$/i);
+export const isCompilation = (g: MbReleaseGroup) => is(g, /^compilation$/i);
+
+/** Everything an artist released: albums, EPs, singles, live albums and compilations (no bootlegs), a hundred at a time. */
+export const mbArtistReleases = (mbid: string) =>
+  cached(`ag:${mbid}`, async () => {
+    const all: MbReleaseGroup[] = [];
+    for (let page = 0; page < 5; page++) {
+      const r = await mb<{ 'release-groups'?: MbReleaseGroup[]; 'release-group-count'?: number }>('/release-group', {
+        artist: mbid,
+        type: 'album|ep|single',
+        'release-group-status': 'website-default',
+        limit: 100,
+        offset: all.length,
+      });
+      const groups = r['release-groups'] ?? [];
+      all.push(...groups);
+      if (!groups.length || all.length >= (r['release-group-count'] ?? 0)) break;
+    }
+    return all.filter(isMusic);
+  });
+
+/** An artist's albums, EPs and singles (no compilations or live recordings). */
+export const mbArtistAlbums = (mbid: string) => mbArtistReleases(mbid).then((all) => all.filter((g) => !isLive(g) && !isCompilation(g)));
+
+/** An artist's songs, from their albums. */
+export const mbArtistSongs = (mbid: string) =>
+  cached(`as:${mbid}`, () =>
+    mb<{ recordings?: MbRecording[] }>('/recording', { query: `arid:${mbid} AND primarytype:album AND status:official`, limit: 50 }).then((r) => r.recordings ?? []),
   );
 
 export interface MbRelease {

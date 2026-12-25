@@ -117,6 +117,19 @@ export interface LFoundAlbum {
   artist?: { artistName: string; foreignArtistId: string };
 }
 export const findArtists = (term: string) => call<LFoundArtist[]>('/artist/lookup', { query: { term }, timeoutMs: 20_000 });
+/**
+ * One album, added by hand: Lidarr then keeps it even when the artist's metadata profile leaves its
+ * kind out (live albums, compilations, singles…), and looks for it once it has its songs.
+ */
+export async function addAlbum(mbid: string, artist: Record<string, unknown>): Promise<LAlbum | undefined> {
+  const found = (await call<LAlbum[]>('/album/lookup', { query: { term: `lidarr:${mbid}` }, timeoutMs: 20_000 })).find((a) => a.foreignAlbumId === mbid);
+  if (!found) return undefined;
+  return call<LAlbum>('/album', {
+    method: 'POST',
+    body: { ...found, monitored: true, artist: { ...found.artist, path: undefined, ...artist }, addOptions: { searchForNewAlbum: true } },
+    timeoutMs: 30_000,
+  });
+}
 export const findAlbums = (term: string) => call<LFoundAlbum[]>('/album/lookup', { query: { term }, timeoutMs: 20_000 });
 
 export const addArtist = (body: Record<string, unknown>) => call<LArtist>('/artist', { method: 'POST', body });

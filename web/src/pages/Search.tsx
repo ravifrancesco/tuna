@@ -28,7 +28,7 @@ export function Search() {
   }, [q, setParams]);
 
   const lib = useQuery({ queryKey: ['search', q], queryFn: () => api.search(q), enabled: q.length > 0, staleTime: 30_000 });
-  const world = useQuery({ queryKey: ['searchWorld', qWorld], queryFn: () => api.searchWorld(qWorld), enabled: qWorld.length > 1, staleTime: 5 * 60_000, retry: 1 });
+  const world = useQuery({ queryKey: ['searchWorld', qWorld], queryFn: () => api.searchWorld(qWorld), enabled: qWorld.length > 1, staleTime: 5 * 60_000, retry: 1, refetchInterval: (x) => (x.state.data?.looking && x.state.dataUpdateCount < 8 ? 4000 : false) });
   const r = lib.data;
   const top = r?.artists[0] ?? r?.albums[0];
   // Everything else that exists (through Lidarr), in the same rows after what's in the library.
@@ -37,7 +37,7 @@ export function Search() {
   const moreAlbums = w?.albums.filter((a) => !a.albumId) ?? [];
   // Songs that aren't here, after the library's: greyed, each with Get.
   const moreSongs = w?.songs ?? [];
-  const lookingFurther = q.length > 1 && (qWorld !== q || world.isLoading);
+  const lookingFurther = q.length > 1 && (qWorld !== q || world.isLoading || (w?.looking && world.isFetching));
   const libEmpty = r && !top && !r.tracks.length && !r.playlists.length;
   // Only songs, artists, albums or playlists; and what was searched lately (when the box is empty).
   const [filter, setFilter] = useState<'all' | 'songs' | 'artists' | 'albums' | 'playlists'>('all');

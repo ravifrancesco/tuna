@@ -219,9 +219,9 @@ export async function ensureArtist(artistMbid: string, name: string): Promise<nu
   return added.id;
 }
 
-export async function findAlbum(artistId: number, mbid: string): Promise<lidarr.LAlbum | undefined> {
+export async function findAlbum(artistId: number, mbid: string, tries = 15): Promise<lidarr.LAlbum | undefined> {
   // A newly added artist's albums arrive a few seconds later.
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < tries; i++) {
     const album = (await lidarr.albums(artistId)).find((a) => a.foreignAlbumId === mbid);
     if (album) return album;
     await new Promise((r) => setTimeout(r, 2000));
@@ -257,10 +257,20 @@ export async function getAs(by: string, q: { mbid: string; artistMbid?: string; 
   if (!artistMbid) throw new HttpError(404, t("Lidarr doesn't know this artist"));
 
   const artistId = await ensureArtist(artistMbid, artist);
-  const album = await findAlbum(artistId, q.mbid);
+  // Lidarr usually lists studio albums only: anything else is added by hand (it looks for it by itself).
+  const group = lidarr.isMbid(q.mbid) ? await mbReleaseGroup(q.mbid).catch(() => undefined) : undefined;
+  const studio = !group || (group['primary-type'] === 'Album' && !group['secondary-types']?.length);
+  let album = await findAlbum(artistId, q.mbid, studio ? 15 : 3);
+  if (album) {
+    await lidarr.monitorAlbums([album.id]);
+    await lidarr.searchAlbums([album.id]);
+  } else if (lidarr.isMbid(q.mbid)) {
+    album = await lidarr.addAlbum(q.mbid, { foreignArtistId: artistMbid, artistName: artist, ...(await profiles()) }).catch((err) => {
+      log.warn('get', `Lidarr couldn't add "${title}" by ${artist}`, err);
+      return undefined;
+    });
+  }
   if (!album) throw new HttpError(404, t("Lidarr doesn't know this album yet"));
-  await lidarr.monitorAlbums([album.id]);
-  await lidarr.searchAlbums([album.id]);
 
   const request: Request = { mbid: q.mbid, artistMbid, title, artist, by, at: new Date().toISOString(), lidarrAlbumId: album.id };
   requests = [...requests.filter((r) => r.mbid !== q.mbid), request];
