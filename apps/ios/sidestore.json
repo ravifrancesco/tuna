@@ -17,21 +17,21 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.6.4",
+          "version": "0.6.5",
           "buildVersion": "1",
           "date": "2026-12-25",
-          "localizedDescription": "New\n- Samsung TVs from 2020 and 2021. They get a version of Tuna's pages built for their older browser.\n- A player for the TV: the cover, the song in large letters, the lyrics or what's next, across the whole screen. The controls fade while the music plays; any key on the remote brings them back.\n- A screensaver: the player opens by itself after a minute without the remote (five when paused), and moves a little every minute.\n\nFixed\n- The Samsung app couldn't be installed: its ID was one character too long.\n- On TVs, the remote no longer stops on the sidebar's edge, and what it moves to is no longer hidden behind the player.\n\nTo update: the server (pull the new image). On a Samsung TV, install the app.",
-          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.4/Tuna-ios.ipa",
-          "size": 4729909,
-          "sha256": "b8eebf4e0e74da26931e45f97e2d351acad1b07cb81cfef64cb9ce64344a366b",
+          "localizedDescription": "New\n- TVs, made for the remote: the sidebar is a strip of icons that opens when you go left to it, with what's playing first in it. Playing something opens the player.\n- A new highlight on TVs: buttons turn white and covers get a white frame, instead of the purple squares.\n- Lyrics on the TV keep what's being sung in the middle and move gently. Lines that go by quickly are shown two at a time.\n\nChanged\n- The TV player fills the screen when its controls go, and makes room for them when they're back.\n\nFixed\n- The remote goes where you'd expect: left and right stay in the row, up and down go one row at a time, each page starts on its first cover or Play, and Back returns to where you were.\n- On TVs: Back closes an open menu, menus open next to their button, and no scroll bars.\n\nTo update: the server (pull the new image).",
+          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.5/Tuna-ios.ipa",
+          "size": 4729835,
+          "sha256": "97c8b51eac63e0168c73825c31c065e84426c5175440f19bcc2c8bd85afa3d8f",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.6.4",
+      "version": "0.6.5",
       "versionDate": "2026-12-25",
-      "versionDescription": "New\n- Samsung TVs from 2020 and 2021. They get a version of Tuna's pages built for their older browser.\n- A player for the TV: the cover, the song in large letters, the lyrics or what's next, across the whole screen. The controls fade while the music plays; any key on the remote brings them back.\n- A screensaver: the player opens by itself after a minute without the remote (five when paused), and moves a little every minute.\n\nFixed\n- The Samsung app couldn't be installed: its ID was one character too long.\n- On TVs, the remote no longer stops on the sidebar's edge, and what it moves to is no longer hidden behind the player.\n\nTo update: the server (pull the new image). On a Samsung TV, install the app.",
-      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.4/Tuna-ios.ipa",
-      "size": 4729909,
+      "versionDescription": "New\n- TVs, made for the remote: the sidebar is a strip of icons that opens when you go left to it, with what's playing first in it. Playing something opens the player.\n- A new highlight on TVs: buttons turn white and covers get a white frame, instead of the purple squares.\n- Lyrics on the TV keep what's being sung in the middle and move gently. Lines that go by quickly are shown two at a time.\n\nChanged\n- The TV player fills the screen when its controls go, and makes room for them when they're back.\n\nFixed\n- The remote goes where you'd expect: left and right stay in the row, up and down go one row at a time, each page starts on its first cover or Play, and Back returns to where you were.\n- On TVs: Back closes an open menu, menus open next to their button, and no scroll bars.\n\nTo update: the server (pull the new image).",
+      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.5/Tuna-ios.ipa",
+      "size": 4729835,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
