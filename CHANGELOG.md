@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.6 (2026-12-25)
+
+**Changed**
+- **On TVs, the sidebar stays open**, and moving in it is quicker.
+
+**Fixed**
+- On TVs: more room round the cover of what's playing in the sidebar, so its edge isn't cut off.
+
+To update: the server (pull the new image).
+
 ## 0.6.5 (2026-12-25)
 
 **New**

@@ -2,8 +2,7 @@ import { isTV } from './native';
 
 /**
  * TVs (Android TV, Samsung): the remote's arrows move between whatever can be pressed, OK presses
- * it, Back goes back. The sidebar is a strip of icons that opens when the remote goes there, and
- * music plays in a player of its own (components/TvPlayer.tsx).
+ * it, Back goes back. Music plays in a player of its own (components/TvPlayer.tsx).
  */
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -108,20 +107,23 @@ function firstOnPage(): HTMLElement | undefined {
 function move(dir: Direction) {
   const on = layer();
   const from = document.activeElement as HTMLElement | null;
-  const all = candidates(on ?? document);
+  const side = from?.closest<HTMLElement>('.side');
+  // The page and the sidebar each keep to themselves: only the one you're in is measured.
+  const all = candidates(on ?? side ?? from?.closest('.main') ?? document);
   if (!from || from === document.body || !all.includes(from)) return void settle(true);
   const r = from.getBoundingClientRect();
   const across = dir === 'left' || dir === 'right';
   const x = !across && column?.el === from ? column.x : r.left + r.width / 2;
-  const side = from.closest('.side');
   let next: HTMLElement | undefined;
   if (on) next = best(r, dir, all, from, x);
   else {
-    // The page and the sidebar each keep to themselves; left from the page's edge goes to the
-    // sidebar, at the page you're on, and right comes back to where you were.
-    next = side && dir === 'right' ? undefined : best(r, dir, all.filter((el) => Boolean(el.closest('.side')) === Boolean(side)), from, x);
-    if (!next && side && dir === 'right') next = lastOnPage && all.includes(lastOnPage) ? lastOnPage : firstOnPage();
-    if (!next && !side && dir === 'left') next = all.find((el) => el.matches('.side .active')) ?? all.find((el) => el.closest('.side'));
+    // Left from the page's edge goes to the sidebar, at the page you're on; right comes back to where you were.
+    next = side && dir === 'right' ? undefined : best(r, dir, all, from, x);
+    if (!next && side && dir === 'right') next = lastOnPage?.isConnected && visible(lastOnPage) ? lastOnPage : firstOnPage();
+    if (!next && !side && dir === 'left') {
+      const bar = candidates(document.querySelector('.side') ?? document);
+      next = bar.find((el) => el.matches('.active')) ?? bar[0];
+    }
   }
   if (!next) return;
   // Off the column (a shorter row): it carries on from there.

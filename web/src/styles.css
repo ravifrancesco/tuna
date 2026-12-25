@@ -3508,7 +3508,7 @@ button.song-get:hover {
 /* ---- TVs ---------------------------------------------------------------------------------------------- */
 
 html.tv {
-  --side: 76px;
+  --side: 240px;
 }
 html.tv body {
   font-size: 18px;
@@ -3528,58 +3528,28 @@ html.tv .row__scroll {
   grid-auto-columns: 210px;
 }
 
-/* The sidebar: a strip of icons, opening over the page while the remote is in it. */
+/* The sidebar: always open. Opening and closing it was too much for a TV to draw. */
 html.tv .side {
   display: flex;
-  position: relative;
-  z-index: 30;
-  width: 76px;
   white-space: nowrap;
-  transition: width 0.2s ease;
 }
-html.tv .side:focus-within {
-  width: 310px;
-  box-shadow: 0 0 0 100vw rgba(5, 4, 9, 0.55), 20px 0 60px rgba(0, 0, 0, 0.6);
-}
-html.tv .brand {
-  padding-left: 5px;
-}
-html.tv .side svg {
-  flex: none;
-}
-html.tv .side .navlink {
-  gap: 24px;
-  overflow: hidden;
-  flex: none;
-}
-html.tv .side__lists {
-  padding-left: 10px;
-  padding-right: 10px;
-}
+html.tv .side .navlink,
 html.tv .side__item {
-  gap: 18px;
   overflow: hidden;
-}
-html.tv .brand span,
-html.tv .side__lists h4 {
-  transition: opacity 0.2s ease;
-}
-html.tv .side:not(:focus-within) .brand span,
-html.tv .side:not(:focus-within) .side__lists h4,
-html.tv .side:not(:focus-within) .nav__count {
-  opacity: 0;
+  flex: none;
 }
 html.tv .side .side__now {
   gap: 14px;
   height: 52px;
   margin-bottom: 8px;
-  padding: 0 2px;
+  /* The cover starts where the icons do. */
+  padding: 0 10px;
   color: var(--text);
 }
 html.tv .side__now .cover {
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
 }
 html.tv .side__now.is-on .cover {
