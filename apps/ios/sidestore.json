@@ -17,21 +17,21 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.6.6",
+          "version": "0.6.7",
           "buildVersion": "1",
           "date": "2026-12-25",
-          "localizedDescription": "Changed\n- On TVs, the sidebar stays open, and moving in it is quicker.\n\nFixed\n- On TVs: more room round the cover of what's playing in the sidebar, so its edge isn't cut off.\n\nTo update: the server (pull the new image).",
-          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.6/Tuna-ios.ipa",
-          "size": 4729811,
-          "sha256": "f6065499274f81978981b5d6e7991dd15df3042dd0bb8ba7e4558a644999d8ec",
+          "localizedDescription": "Changed\n- On TVs, an album you don't have opens on Get: OK again asks for it, and the highlight stays there.\n\nTo update: the server (pull the new image).",
+          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.7/Tuna-ios.ipa",
+          "size": 4729836,
+          "sha256": "92048e2e6518bdeb93018668eb2a38134d716e77118d769674814685897e6987",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.6.6",
+      "version": "0.6.7",
       "versionDate": "2026-12-25",
-      "versionDescription": "Changed\n- On TVs, the sidebar stays open, and moving in it is quicker.\n\nFixed\n- On TVs: more room round the cover of what's playing in the sidebar, so its edge isn't cut off.\n\nTo update: the server (pull the new image).",
-      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.6/Tuna-ios.ipa",
-      "size": 4729811,
+      "versionDescription": "Changed\n- On TVs, an album you don't have opens on Get: OK again asks for it, and the highlight stays there.\n\nTo update: the server (pull the new image).",
+      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.7/Tuna-ios.ipa",
+      "size": 4729836,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
