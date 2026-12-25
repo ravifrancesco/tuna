@@ -17,21 +17,21 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.6.2",
+          "version": "0.6.3",
           "buildVersion": "1",
-          "date": "2026-12-01",
-          "localizedDescription": "Fixed\n- An album you don't have, on phones: each song's Get (+) is on its own row again, not on the song below.\n\nTo update: the server (pull the new image).",
-          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.2/Tuna-ios.ipa",
-          "size": 4729836,
-          "sha256": "e932772a190693a46a617fa87bf98c3c714c26e4528f024076eff587e264312f",
+          "date": "2026-12-25",
+          "localizedDescription": "New\n- Live albums and compilations, in Search and on artists' pages, each in their own section. Get works for them, and for singles and EPs, which Lidarr usually leaves out: Tuna adds just the one asked for.\n- Search by artist: an artist's name also finds their albums and songs, not only titles with those words. Artists in your library come first.\n- Show all next to \"Not in your library\", on an artist's page.\n\nFixed\n- An artist in your library showed only the albums you have when MusicBrainz was busy. The page now opens on your albums and the rest comes in by itself, in Search too.\n- Artists with more than 100 releases had some missing.\n\nTo update: the server (pull the new image).",
+          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.3/Tuna-ios.ipa",
+          "size": 4729833,
+          "sha256": "610836dfdcba3d330f58221b96d59114dc00854b3deab1b2999e102830c22741",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.6.2",
-      "versionDate": "2026-12-01",
-      "versionDescription": "Fixed\n- An album you don't have, on phones: each song's Get (+) is on its own row again, not on the song below.\n\nTo update: the server (pull the new image).",
-      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.2/Tuna-ios.ipa",
-      "size": 4729836,
+      "version": "0.6.3",
+      "versionDate": "2026-12-25",
+      "versionDescription": "New\n- Live albums and compilations, in Search and on artists' pages, each in their own section. Get works for them, and for singles and EPs, which Lidarr usually leaves out: Tuna adds just the one asked for.\n- Search by artist: an artist's name also finds their albums and songs, not only titles with those words. Artists in your library come first.\n- Show all next to \"Not in your library\", on an artist's page.\n\nFixed\n- An artist in your library showed only the albums you have when MusicBrainz was busy. The page now opens on your albums and the rest comes in by itself, in Search too.\n- Artists with more than 100 releases had some missing.\n\nTo update: the server (pull the new image).",
+      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.3/Tuna-ios.ipa",
+      "size": 4729833,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
