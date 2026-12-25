@@ -173,6 +173,12 @@ h3 {
   border-radius: 6px;
   flex: none;
 }
+.side__name {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .side__item small {
   display: block;
   color: var(--muted);
@@ -3508,7 +3514,7 @@ button.song-get:hover {
 /* ---- TVs ---------------------------------------------------------------------------------------------- */
 
 html.tv {
-  --side: 240px;
+  --side: 280px;
 }
 html.tv body {
   font-size: 18px;
@@ -3540,10 +3546,10 @@ html.tv .side__item {
 }
 html.tv .side .side__now {
   gap: 14px;
-  height: 52px;
+  min-height: 52px;
   margin-bottom: 8px;
   /* The cover starts where the icons do. */
-  padding: 0 10px;
+  padding: 6px 10px;
   color: var(--text);
 }
 html.tv .side__now .cover {
@@ -3559,11 +3565,20 @@ html.tv .side__now span {
   min-width: 0;
   overflow: hidden;
 }
-html.tv .side__now b,
 html.tv .side__now small {
   display: block;
+}
+/* Long names go on a second line. */
+html.tv .side__now b,
+html.tv .side__name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: break-word;
+  font-size: 16px;
+  line-height: 1.25;
 }
 html.tv .side__now small {
   font-size: 12px;

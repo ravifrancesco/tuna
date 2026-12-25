@@ -73,8 +73,8 @@ export function Sidebar() {
           <div style={{ width: 40, flex: 'none' }}>
             <LikedCover />
           </div>
-          <div>
-            {t('Liked songs')}
+          <div style={{ minWidth: 0 }}>
+            <span className="side__name">{t('Liked songs')}</span>
             <small>
               <DownloadedWhole id="liked" />
               {t('Playlist')}
@@ -85,7 +85,7 @@ export function Sidebar() {
           <Link key={p.id} className={`side__item ${loc.pathname === `/playlist/${p.id}` ? 'active' : ''}`} to={`/playlist/${p.id}`}>
             <Cover cover={p.cover} size={100} />
             <div style={{ minWidth: 0 }}>
-              <span style={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
+              <span className="side__name">{p.name}</span>
               <small>
                 <DownloadedWhole id={`playlist:${p.id}`} />
                 {p.mine ? t('Playlist') : t('By {name}', { name: p.owner ?? '' })}

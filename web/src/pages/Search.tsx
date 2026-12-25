@@ -7,6 +7,7 @@ import { AlbumCard, ArtistCard, PlaylistCard, Row, WorldAlbumCard, WorldArtistCa
 import { TrackList } from '../components/TrackList';
 import { Cover, Spinner } from '../components/ui';
 import { t } from '../i18n';
+import { isTV } from '../lib/native';
 import { clearSearches, forgetSearch, recentSearches, rememberSearch } from '../lib/recent';
 
 function useDebounced<T>(value: T, ms: number): T {
@@ -18,11 +19,18 @@ function useDebounced<T>(value: T, ms: number): T {
   return v;
 }
 
+/** Enter, and Done on Samsung's keyboard. */
+const SEND = [13, 65376];
+
 export function Search() {
   const [params, setParams] = useSearchParams();
   const [text, setText] = useState(params.get('q') ?? '');
-  const q = useDebounced(text.trim(), 250);
-  const qWorld = useDebounced(text.trim(), 700);
+  // Searches once the typing stops (a remote takes its time between letters), or straight away on Enter.
+  const typed = text.trim();
+  const [entered, setEntered] = useState(typed);
+  const now = !typed || typed === entered;
+  const q = useDebounced(typed, now ? 0 : isTV ? 1500 : 300);
+  const qWorld = useDebounced(typed, now ? 0 : isTV ? 1500 : 1000);
   useEffect(() => {
     setParams(q ? { q } : {}, { replace: true });
   }, [q, setParams]);
@@ -72,7 +80,7 @@ export function Search() {
       <div className="searchbox">
         <div>
           <SearchIcon size={20} />
-          <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder={t('What do you want to listen to?')} aria-label={t('Search')} />
+          <input autoFocus value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => SEND.includes(e.keyCode) && setEntered(typed)} enterKeyHint="search" placeholder={t('What do you want to listen to?')} aria-label={t('Search')} />
           {text && (
             <button className="icon-btn" style={{ width: 28, height: 28 }} aria-label={t('Clear')} onClick={() => setText('')}>
               <X size={16} />
@@ -91,7 +99,7 @@ export function Search() {
             </div>
             {recent.map((x) => (
               <div className="recent__item" key={x}>
-                <button onClick={() => setText(x)}>
+                <button onClick={() => (setText(x), setEntered(x))}>
                   <History size={18} /> {x}
                 </button>
                 <button className="icon-btn" aria-label={t('Remove')} onClick={() => setRecent(forgetSearch(x))}>

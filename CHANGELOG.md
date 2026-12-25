@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.9 (2026-12-25)
+
+**Changed**
+- **Search waits until you stop typing**, longer on TVs, where letters come slowly. Enter searches straight
+  away.
+- **Music sent to a TV opens its player.**
+
+**Fixed**
+- Samsung TVs were called "Safari" in "Play on another device": now "TV".
+- On TVs, long names in the sidebar were cut off: it's wider, and they go on a second line.
+
+To update: the server (pull the new image).
+
 ## 0.6.8 (2026-12-25)
 
 **Changed**

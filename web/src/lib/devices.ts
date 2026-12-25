@@ -2,9 +2,10 @@ import { useSyncExternalStore } from 'react';
 import type { Device, DeviceCommand, DevicesEvent, Track } from '@tuna/shared';
 import { api } from '../api';
 import { t } from '../i18n';
-import { hello } from './native';
+import { hello, isTV } from './native';
 import { follow, getPlayer, next, onPlayer, pause, play, previous, seek, toggle, type PlayerState, type Source } from './player';
 import { getMe } from './session';
+import { openTvPlayer } from './tv';
 
 /**
  * This tab (or app) as one of the account's devices, as Spotify Connect (server/src/services/
@@ -28,6 +29,8 @@ export const deviceId = (() => {
 
 function describe(): { name: string; kind: Device['kind'] } {
   const ua = navigator.userAgent;
+  // Samsung's app says nothing of itself: its browser does.
+  if (isTV) return { name: t('TV'), kind: 'tv' };
   switch (hello?.platform) {
     case 'ios':
       return /iPad/.test(ua) ? { name: 'iPad', kind: 'tablet' } : { name: 'iPhone', kind: 'phone' };
@@ -37,9 +40,6 @@ function describe(): { name: string; kind: Device['kind'] } {
       return { name: 'Windows', kind: 'computer' };
     case 'android':
       return { name: 'Android', kind: 'phone' };
-    case 'androidtv':
-    case 'tizen':
-      return { name: t('TV'), kind: 'tv' };
   }
   const name = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : t('Browser');
   return { name, kind: 'browser' };
@@ -72,7 +72,10 @@ function obey(c: DeviceCommand) {
   else if (c.type === 'next') next();
   else if (c.type === 'previous') previous();
   else if (c.type === 'seek') seek(c.position);
-  else if (c.type === 'take') follow(c.queue, c.index, c.position, c.playing, c.source as Source | undefined);
+  else if (c.type === 'take') {
+    follow(c.queue, c.index, c.position, c.playing, c.source as Source | undefined);
+    if (c.playing) openTvPlayer();
+  }
 }
 
 let line: EventSource | undefined;
