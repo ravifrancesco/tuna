@@ -17,21 +17,21 @@
       "category": "entertainment",
       "versions": [
         {
-          "version": "0.6.8",
+          "version": "0.6.9",
           "buildVersion": "1",
           "date": "2026-12-25",
-          "localizedDescription": "Changed\n- Albums that aren't found are looked for again by themselves: after half an hour, then with longer gaps, for about a week.\n\nFixed\n- Albums by an artist new to Lidarr were searched for before Lidarr had their songs, so it turned down everything it found. Tuna now waits for them.\n\nTo update: the server (pull the new image).",
-          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.8/Tuna-ios.ipa",
-          "size": 4729835,
-          "sha256": "81281c069f65909c085f285aedd14fbff5e2c7d8af44d0b0a555dce1fc02a083",
+          "localizedDescription": "Changed\n- Search waits until you stop typing, longer on TVs, where letters come slowly. Enter searches straight away.\n- Music sent to a TV opens its player.\n\nFixed\n- Samsung TVs were called \"Safari\" in \"Play on another device\": now \"TV\".\n- On TVs, long names in the sidebar were cut off: it's wider, and they go on a second line.\n\nTo update: the server (pull the new image).",
+          "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.9/Tuna-ios.ipa",
+          "size": 4729908,
+          "sha256": "7005edff64daea73d79d6ee1816ed5e2ec090c9957f349c8d2980e89b8529a5d",
           "minOSVersion": "16.0"
         }
       ],
-      "version": "0.6.8",
+      "version": "0.6.9",
       "versionDate": "2026-12-25",
-      "versionDescription": "Changed\n- Albums that aren't found are looked for again by themselves: after half an hour, then with longer gaps, for about a week.\n\nFixed\n- Albums by an artist new to Lidarr were searched for before Lidarr had their songs, so it turned down everything it found. Tuna now waits for them.\n\nTo update: the server (pull the new image).",
-      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.8/Tuna-ios.ipa",
-      "size": 4729835,
+      "versionDescription": "Changed\n- Search waits until you stop typing, longer on TVs, where letters come slowly. Enter searches straight away.\n- Music sent to a TV opens its player.\n\nFixed\n- Samsung TVs were called \"Safari\" in \"Play on another device\": now \"TV\".\n- On TVs, long names in the sidebar were cut off: it's wider, and they go on a second line.\n\nTo update: the server (pull the new image).",
+      "downloadURL": "https://github.com/ravifrancesco/tuna/releases/download/v0.6.9/Tuna-ios.ipa",
+      "size": 4729908,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
