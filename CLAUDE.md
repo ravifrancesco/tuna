@@ -44,7 +44,8 @@ Notes for anyone (person or AI assistant) working on Tuna's code.
   play (Navidrome scrobble, and ListenBrainz if linked) once half of it has been sent. So every
   player counts, including the apps' with the page asleep.
 - **Get** (`server/src/services/getting.ts`): add the artist to Lidarr watching nothing, watch the
-  one album, AlbumSearch; follow Lidarr's queue until all its tracks are files; remember who asked.
+  one album, AlbumSearch once Lidarr has its songs (before, it turns everything down), again later if
+  nothing comes; follow Lidarr's queue until all its tracks are files; remember who asked.
 - **"In your library"** for music from MusicBrainz: matched by MusicBrainz id, else by normalised
   artist + title (`libraryIndex`, one per server, 10 minutes).
 - **Waveforms** (`server/src/services/waveform.ts`): ffmpeg reads a song once as it starts playing and
@@ -100,7 +101,9 @@ Notes for anyone (person or AI assistant) working on Tuna's code.
   Navidrome finds them by their tags (ffprobe). `MOCK_SLSKD_DIR` (tuna-mock-slskd in the temp folder) is
   slskd's downloads folder, where finished downloads land as short real files; `MOCK_LIDARR_ALBUMS_ONLY=1`
   makes Lidarr keep no singles or EPs, as its Standard metadata profile; `MOCK_LIDARR_ARTIST_LOOKUP_FAIL=<word,…>`
-  makes only looking up those artists fail (Lidarr's album search still finds them). ListenBrainz token for Settings: `mock-lb`.
+  makes only looking up those artists fail (Lidarr's album search still finds them).
+  `MOCK_LIDARR_DETAILS_SECONDS` (5) is how long a new artist's albums have no songs yet (searches then find nothing),
+  and `MOCK_LIDARR_MISS=<n>` makes each album's first n searches find nothing. ListenBrainz token for Settings: `mock-lb`.
 - `npm run typecheck` checks server and web; `npm run check:i18n` the Italian.
 - **Develop against the mock**, never against a real household's server.
 - A running server serves the web files from `web/dist` as they are: `npm run build -w web` to

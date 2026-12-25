@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.8 (2026-12-25)
+
+**Changed**
+- **Albums that aren't found are looked for again** by themselves: after half an hour, then with longer
+  gaps, for about a week.
+
+**Fixed**
+- **Albums by an artist new to Lidarr** were searched for before Lidarr had their songs, so it turned down
+  everything it found. Tuna now waits for them.
+
+To update: the server (pull the new image).
+
 ## 0.6.7 (2026-12-25)
 
 **Changed**

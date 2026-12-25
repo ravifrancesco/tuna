@@ -35,6 +35,8 @@
  *   "Canzoni Sparse" by Valle Nera only there ("900001@deezer"; Lidarr finds Deezer artists by
  *   "deezer:<id>", or by name), and a Deezer copy of Coral Avenue's first album beside MusicBrainz's.
  *   MOCK_MB_BUSY=<n>: MusicBrainz refuses the first n look-ups of an artist's albums; MOCK_MB_PAGE=<n>: gives them n at a time.
+ *   MOCK_LIDARR_DETAILS_SECONDS (default 5): how long after an artist is added its albums have their year and
+ *   songs; an album searched for before that is turned down. MOCK_LIDARR_MISS=<n>: each album's first n searches find nothing.
  *   MOCK_COVER_MS (default 0): how long each cover takes, as Navidrome resizing pictures on a Raspberry Pi.
  *   ListenBrainz token for Settings: mock-lb.
  */
@@ -746,7 +748,7 @@ const lidarrAlbum = (a: MAlbum) => {
     artistId: artist.lidarrId ?? 0,
     monitored: monitored.has(a.id),
     albumType: a.type,
-    releaseDate: `${a.year}-05-01T00:00:00Z`,
+    releaseDate: noDetails(a) ? undefined : `${a.year}-05-01T00:00:00Z`,
     artist: { id: artist.lidarrId ?? 0, artistName: artist.name, foreignArtistId: artist.mbid },
     // Its cover from its source, as Lidarr has it (Deezer's albums: Deezer's picture).
     images: fromDeezer(a.mbid) ? [{ coverType: 'cover', remoteUrl: `http://127.0.0.1:${PORT}/deezer/album/${a.mbid.replace('@deezer', '')}/image` }] : [],
@@ -887,10 +889,22 @@ fs.mkdirSync(DOWNLOADS, { recursive: true });
 /** MOCK_LIDARR_ALBUMS_ONLY=1: Lidarr keeps no singles or EPs (its Standard metadata profile, as it comes). */
 const ALBUMS_ONLY = process.env.MOCK_LIDARR_ALBUMS_ONLY === '1';
 /** Lidarr looks for albums: a little while "looking", then "downloading". */
+const DETAILS_MS = Number(process.env.MOCK_LIDARR_DETAILS_SECONDS ?? 5) * 1000;
+const MISS = Number(process.env.MOCK_LIDARR_MISS ?? 0);
+/** When each artist was added to Lidarr, by its id there. */
+const addedAt = new Map<number, number>();
+const noDetails = (a: MAlbum) => Date.now() - (addedAt.get(artists.find((x) => x.id === a.artistId)?.lidarrId ?? -1) ?? 0) < DETAILS_MS;
+const looked = new Map<string, number>();
 const startSearch = (ids: number[]) => {
   for (const id of ids) {
     const a = [...albums.values()].find((x) => x.lidarrId === id);
-    if (a && !a.inLibrary && !downloads.some((d) => d.albumId === a.id)) setTimeout(() => downloads.push({ albumId: a.id, started: Date.now(), size: a.tracks.length * 42_000_000 }), 4000);
+    if (!a) continue;
+    const early = noDetails(a);
+    const n = (looked.get(a.id) ?? 0) + 1;
+    if (!early) looked.set(a.id, n);
+    console.log(`mock lidarr: searching for ${a.artist} - ${a.name} (${early ? 0 : a.year})${early ? ': turned down, no songs yet' : n <= MISS ? ': nothing found' : ''}`);
+    if (early || n <= MISS) continue;
+    if (!a.inLibrary && !downloads.some((d) => d.albumId === a.id)) setTimeout(() => downloads.push({ albumId: a.id, started: Date.now(), size: a.tracks.length * 42_000_000 }), 4000);
   }
 };
 const addedByHand = new Set<string>();
@@ -1424,7 +1438,7 @@ async function lidarr(path: string, q: URLSearchParams, req: http.IncomingMessag
     const b = await body(req);
     const a = artists.find((x) => x.mbid === b.foreignArtistId);
     if (!a) return json(res, 400, [{ errorMessage: 'Unknown artist' }]);
-    a.lidarrId ??= nextLidarrArtist++;
+    if (!a.lidarrId) addedAt.set((a.lidarrId = nextLidarrArtist++), Date.now());
     return json(res, 201, lidarrArtist(a));
   }
   if (p === '/album' && req.method === 'POST') {
@@ -1460,7 +1474,7 @@ async function lidarr(path: string, q: URLSearchParams, req: http.IncomingMessag
   }
   if (p === '/track') {
     const a = [...albums.values()].find((x) => x.lidarrId === Number(q.get('albumId')) || releaseId(x) === Number(q.get('albumReleaseId')));
-    return json(res, 200, a ? a.tracks.map(lidarrTrack) : []);
+    return json(res, 200, a && !noDetails(a) ? a.tracks.map(lidarrTrack) : []);
   }
   if (p === '/trackfile' && req.method === 'GET') {
     const artist = artists.find((x) => x.lidarrId !== undefined && x.lidarrId === Number(q.get('artistId')));

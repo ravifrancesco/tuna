@@ -32,6 +32,10 @@ interface Request {
   lidarrAlbumId?: number;
   /** When it was all there (ISO). */
   ready?: string;
+  /** Lidarr's searches for it so far: 0 while it waits for the album's songs. (Not there: asked for before Tuna counted, so one.) */
+  tries?: number;
+  /** When Lidarr looks for it again, if nothing has come (ISO). */
+  next?: string;
 }
 
 const FILE = () => path.join(config.dataDir, 'getting.json');
@@ -50,6 +54,66 @@ let refreshing: Promise<void> | undefined;
 let timer: NodeJS.Timeout | undefined;
 
 const pending = () => requests.filter((r) => !r.ready && r.lidarrAlbumId);
+
+// ---- Lidarr's searches ------------------------------------------------------------------------------
+
+/** Lidarr looks once: Tuna asks it again after these many hours, then daily, about a week in all. */
+const AGAIN = [0.5, 2, 6, 12, 24, 24, 24, 24, 24];
+/** Between two albums looked for again: indexers don't like many searches at once. */
+const APART = 2 * 60_000;
+/** A new album's songs come a moment after it, while Lidarr reads all its artist's. Then it looks anyway. */
+const DETAILS = 3 * 60_000;
+let lastAgain = 0;
+
+async function look(r: Request) {
+  const tries = r.tries ?? 1;
+  try {
+    await lidarr.searchAlbums([r.lidarrAlbumId!]);
+    if (tries) log.info('get', `Looking again for "${r.title}" by ${r.artist}`);
+    r.tries = tries + 1;
+    r.next = r.tries <= AGAIN.length ? new Date(Date.now() + AGAIN[r.tries - 1] * 3_600_000).toISOString() : undefined;
+  } catch (err) {
+    log.warn('get', `Couldn't ask Lidarr to look for "${r.title}" by ${r.artist}`, err);
+    r.next = new Date(Date.now() + 5 * 60_000).toISOString();
+  }
+  save();
+}
+
+/** Albums just asked for: Lidarr looks once it has their songs (before, it turns down whatever it finds). */
+let starting = false;
+async function lookFirst() {
+  if (starting) return;
+  starting = true;
+  try {
+    const due = () => pending().filter((r) => r.tries === 0 && !(r.next && Date.parse(r.next) > Date.now()));
+    for (let list = due(); list.length && has.lidarr(); list = due()) {
+      for (const r of list) {
+        const there = await lidarr.tracks(r.lidarrAlbumId!).then((x) => x.length > 0, () => false);
+        if (there || Date.now() - Date.parse(r.at) > DETAILS) await look(r);
+      }
+      if (due().length) await new Promise((ok) => setTimeout(ok, 3000));
+    }
+  } finally {
+    starting = false;
+  }
+}
+
+/** One album nothing has come of, when its time is up. One that's partly here, or no longer watched in Lidarr, is left as it is. */
+async function lookAgain() {
+  if (!has.lidarr() || Date.now() - lastAgain < APART) return;
+  const r = pending().find(
+    (x) =>
+      x.tries !== 0 &&
+      (x.tries ?? 1) <= AGAIN.length &&
+      Date.parse(x.next ?? x.at) <= Date.now() &&
+      state.albums.get(x.lidarrAlbumId!)?.monitored &&
+      !state.albums.get(x.lidarrAlbumId!)?.statistics?.trackFileCount &&
+      !state.queue.some((q) => q.albumId === x.lidarrAlbumId),
+  );
+  if (!r) return;
+  lastAgain = Date.now();
+  await look(r);
+}
 
 /** Songs Lidarr has filed for each album, to notice new ones. */
 const filesSeen = new Map<number, number>();
@@ -144,7 +208,8 @@ function watch() {
       timer = undefined;
       return;
     }
-    void refresh();
+    void lookFirst();
+    void refresh().then(lookAgain);
   }, 20_000);
 }
 
@@ -261,9 +326,9 @@ export async function getAs(by: string, q: { mbid: string; artistMbid?: string; 
   const group = lidarr.isMbid(q.mbid) ? await mbReleaseGroup(q.mbid).catch(() => undefined) : undefined;
   const studio = !group || (group['primary-type'] === 'Album' && !group['secondary-types']?.length);
   let album = await findAlbum(artistId, q.mbid, studio ? 15 : 3);
+  const listed = Boolean(album);
   if (album) {
     await lidarr.monitorAlbums([album.id]);
-    await lidarr.searchAlbums([album.id]);
   } else if (lidarr.isMbid(q.mbid)) {
     album = await lidarr.addAlbum(q.mbid, { foreignArtistId: artistMbid, artistName: artist, ...(await profiles()) }).catch((err) => {
       log.warn('get', `Lidarr couldn't add "${title}" by ${artist}`, err);
@@ -272,12 +337,15 @@ export async function getAs(by: string, q: { mbid: string; artistMbid?: string; 
   }
   if (!album) throw new HttpError(404, t("Lidarr doesn't know this album yet"));
 
-  const request: Request = { mbid: q.mbid, artistMbid, title, artist, by, at: new Date().toISOString(), lidarrAlbumId: album.id };
+  const request: Request = { mbid: q.mbid, artistMbid, title, artist, by, at: new Date().toISOString(), lidarrAlbumId: album.id, tries: 0 };
+  // Added by hand, Lidarr looks for it by itself.
+  if (!listed) Object.assign(request, { tries: 1, next: new Date(Date.now() + AGAIN[0] * 3_600_000).toISOString() });
   requests = [...requests.filter((r) => r.mbid !== q.mbid), request];
   save();
   log.info('get', `${by} asked for "${title}" by ${artist}`);
   state.at = 0;
   watch();
+  void lookFirst();
   return stateOf(q.mbid);
 }
 
